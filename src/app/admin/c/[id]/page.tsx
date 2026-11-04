@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { requireAdmin } from "@/lib/auth";
 import { LocalTime } from "@/components/LocalTime";
 import { db } from "@/lib/store";
-import { ASSESSMENT } from "@/lib/assessment";
+import { ASSESSMENT, questionsFor, roleLabel } from "@/lib/assessment";
 import { finalizeIfTimedOut } from "@/lib/attempt";
 import { status, STATUS_LABEL } from "@/lib/timing";
 import { ReviewPanel } from "@/components/ReviewPanel";
@@ -26,7 +26,7 @@ export default async function ReviewPage({ params }: { params: Promise<{ id: str
       <p><Link href="/admin">← All candidates</Link></p>
       <header className="admin-top">
         <div>
-          <p className="eyebrow">{STATUS_LABEL[s]}</p>
+          <p className="eyebrow">{STATUS_LABEL[s]} · {roleLabel(c.meta.role, !!c.started_at)}</p>
           <h1>{c.name}</h1>
           <p className="muted">{c.email ?? "No email"} · started <LocalTime iso={c.started_at} /> · submitted <LocalTime iso={c.submitted_at} />
             {mins !== null && ` · ${mins} of ${c.time_limit_minutes} min used`}
@@ -40,7 +40,9 @@ export default async function ReviewPage({ params }: { params: Promise<{ id: str
       )}
       <ReviewPanel
         candidateId={c.id}
-        questions={ASSESSMENT.questions}
+        questions={questionsFor(c.meta.role)}
+        coreCount={ASSESSMENT.core.length}
+        roleName={roleLabel(c.meta.role, !!c.started_at)}
         answers={c.answers}
         scores={c.scores}
         overall={c.overall_feedback ?? ""}

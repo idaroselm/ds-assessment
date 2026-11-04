@@ -2,17 +2,29 @@
 
 An online, asynchronous technical assessment for data science candidates.
 
-- **Candidates** each get a private link (`/t/<token>`). They can run Python (pandas, NumPy, scikit-learn) and SQL directly in the browser with nothing to install. Answers save automatically, and a timer submits the test when time runs out.
-- **Evaluators** sign in at `/admin`. From there they can create candidate links, track who has started or submitted, review each submission against its rubric (and re-run the candidate's code), enter scores and feedback, and export everything to CSV.
+- **Candidates** each get a private link (`/t/<token>`). On the welcome screen they **pick the role they're applying for**, and the role locks once they start. They can run Python (pandas, NumPy, scikit-learn) and SQL directly in the browser with nothing to install. Answers save automatically, and a timer submits the test when time runs out.
+- **Evaluators** sign in at `/admin`. From there they can create candidate links, see each candidate's role and status, review submissions against their rubric (and re-run the candidate's code), enter scores and feedback, and export everything to CSV.
 
-The default assessment is 8 questions, 100 points, and 120 minutes:
+## Assessment structure
 
-| # | Type | Points | Topic |
-|---|---|---|---|
-| 1–5 | Multiple choice (auto-graded) | 20 | p-values, leakage, imbalanced metrics, bias–variance, SQL join semantics |
-| 6 | Python | 20 | Precision/recall/F1 from scratch, with visible tests and hidden evaluator tests |
-| 7 | SQL (SQLite) | 20 | Regional revenue report: LEFT JOIN, filtering in ON, COUNT DISTINCT, COALESCE |
-| 8 | Applied dataset case | 40 | Churn analysis on `subscriptions.csv` with planted data-quality issues; code plus a write-up |
+Every candidate takes the same **core section (40 points)**, then a **role section (60 points)**, so every candidate is scored out of 100 and core scores are directly comparable across roles. The default time limit is 120 minutes.
+
+**Core: all roles (40)**
+
+| Question | Type | Points |
+|---|---|---|
+| Interpreting a p-value | Multiple choice (auto-graded) | 5 |
+| Aggregated vs. segmented results (Simpson's paradox) | Multiple choice | 5 |
+| SQL join semantics | Multiple choice | 5 |
+| Regional revenue report: LEFT JOIN, filtering in ON, COUNT DISTINCT, COALESCE | SQL | 25 |
+
+**Data Analyst / Analytics & BI (60)**: A/B test peeking (MC 5), summarizing skewed metrics (MC 5), choosing a chart (MC 5), monthly revenue with month-over-month growth using `LAG()` (SQL 20), churn KPI briefing for leadership (dataset case 25).
+
+**Data Scientist / ML (60)**: data leakage (MC 5), imbalanced-classifier evaluation (MC 5), bias–variance (MC 5), precision/recall/F1 from scratch with visible and hidden tests (Python 15), churn modeling case (dataset case 30).
+
+**Data Engineer (60)**: idempotent retries (MC 5), star schema facts (MC 5), slowly changing dimensions (MC 5), deduplicating an at-least-once event stream with `ROW_NUMBER()` (SQL 20), a validated, idempotent load step with rejects and a design write-up (dataset case 25).
+
+All three cases use the same [`subscriptions.csv`](public/datasets/subscriptions.csv), which contains deliberate data-quality problems. Each question's **Evaluator notes** list exactly what's planted, along with reference solutions and expected outputs.
 
 ## Run it locally
 
@@ -49,13 +61,16 @@ Open http://localhost:3000/admin and sign in with `ADMIN_PASSWORD`. Without Supa
 3. When a candidate submits, or time runs out, the multiple-choice questions are scored automatically. Evaluators score the Python, SQL and case questions against the rubric. Each question has collapsible **Evaluator notes**: the reference solution, the expected SQL output, hidden Python tests, and the data issues planted in the case dataset.
 4. Use **Export CSV** to pull all scores and feedback into a spreadsheet.
 
-## Editing the questions
+## Editing the questions and roles
 
-All content lives in [`src/lib/assessment.ts`](src/lib/assessment.ts): prompts, options, answer keys, points, rubrics, and evaluator notes. Answer keys, rubrics and notes are removed by `toPublic()` before anything is sent to a candidate's browser.
+All content lives in [`src/lib/assessment.ts`](src/lib/assessment.ts): the `CORE` questions, one `Track` per role (`ANALYST`, `SCIENTIST`, `ENGINEER`), and for each question its prompt, options, answer key, points, rubric and evaluator notes. Answer keys, rubrics and notes are removed by `toPublic()` before anything is sent to a candidate's browser.
 
-- **Keep question `id`s stable** once candidates have started, because answers and scores are stored by id.
-- Prompts support light markdown: `**bold**`, `` `code` ``, `-` and `1.` lists, and simple `|` tables.
-- To regenerate the case dataset, edit [`scripts/gen-dataset.mjs`](scripts/gen-dataset.mjs) and run `npm run gen:dataset`.
+- **To add a role,** create another `Track` object (`id`, `name`, `summary`, `questions`) and add it to `tracks`. It appears on the role picker, the dashboard and the CSV automatically.
+- **Keep core plus each track at 100 points,** so totals are comparable across roles. Keep each rubric's points equal to its question's points.
+- **Question `id`s must be unique** across core and all tracks. Keep them stable once candidates have started, because answers and scores are stored by id.
+- Prompts support light markdown: `**bold**`, `*italic*`, `` `code` ``, `-` and `1.` lists (with one level of indented sub-items), and simple `|` tables.
+- To regenerate the case dataset, edit [`scripts/gen-dataset.mjs`](scripts/gen-dataset.mjs) and run `npm run gen:dataset`. Don't use `NA` as a category code: pandas reads it as missing by default.
+- The candidate's role is stored in the `meta` JSON column (`meta.role`), so adding roles needs no database change. Candidates who started before roles existed are graded on the Data Scientist / ML track.
 
 ## How it works
 

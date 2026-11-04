@@ -8,6 +8,8 @@ import { Markdown } from "./Markdown";
 type Props = {
   candidateId: string;
   questions: Question[];
+  coreCount: number;
+  roleName: string;
   answers: Answers;
   scores: Record<string, QuestionScore>;
   overall: string;
@@ -27,6 +29,7 @@ export function ReviewPanel(p: Props) {
 
   const total = p.questions.reduce((s, q) => s + (scores[q.id].score ?? 0), 0);
   const max = p.questions.reduce((s, q) => s + q.points, 0);
+  const coreTotal = p.questions.slice(0, p.coreCount).reduce((s, q) => s + (scores[q.id].score ?? 0), 0);
   const set = (qid: string, patch: Partial<{ score: number | null; comment: string }>) => {
     setScores((s) => ({ ...s, [qid]: { ...s[qid], ...patch } }));
     setDirty(true);
@@ -48,7 +51,11 @@ export function ReviewPanel(p: Props) {
         const a = p.answers[q.id] ?? {};
         const sc = scores[q.id];
         return (
-          <section key={q.id} className="card review-q">
+          <div key={q.id}>
+          {(i === 0 || i === p.coreCount) && (
+            <h2 className="review-section">{i === 0 ? "Core section (all roles)" : `Role section: ${p.roleName}`}</h2>
+          )}
+          <section className="card review-q">
             <header className="review-q-head">
               <h2>{i + 1}. {q.title}</h2>
               <span className="muted">{q.points} pts</span>
@@ -135,12 +142,16 @@ export function ReviewPanel(p: Props) {
               </label>
             </div>
           </section>
+          </div>
         );
       })}
 
       <section className="card sticky-save">
         <div className="score-row">
-          <div className="total"><span className="label">Total</span><strong>{total}</strong> / {max}</div>
+          <div className="total">
+            <span className="label">Total</span><strong>{total}</strong> / {max}
+            <div className="muted small">Core {coreTotal} · Role {total - coreTotal}</div>
+          </div>
           <label className="grow">
             <span className="label">Overall feedback</span>
             <textarea rows={3} value={overall} onChange={(e) => { setOverall(e.target.value); setDirty(true); }} />

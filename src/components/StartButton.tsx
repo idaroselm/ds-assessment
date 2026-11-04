@@ -3,28 +3,58 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { startAttempt } from "@/app/t/[token]/actions";
 
-export function StartButton({ token, minutes }: { token: string; minutes: number }) {
+export type RoleOption = { id: string; name: string; summary: string; detail: string };
+
+/** Role picker + start button. The chosen role is locked in when the attempt starts. */
+export function StartButton({ token, minutes, roles }: { token: string; minutes: number; roles: RoleOption[] }) {
   const router = useRouter();
+  const [role, setRole] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const chosen = roles.find((r) => r.id === role);
+
   return (
     <div className="start">
+      <h2>Which role are you applying for?</h2>
+      <fieldset className="roles">
+        <legend className="muted small">Everyone answers the same core section first. The second section depends on your role.</legend>
+        {roles.map((r) => (
+          <label key={r.id} className={`role ${role === r.id ? "checked" : ""}`}>
+            {/* onClick as well as onChange: if the radio was checked before the page finished
+                loading, clicking it again fires no change event but still needs to register. */}
+            <input
+              type="radio"
+              name="role"
+              value={r.id}
+              checked={role === r.id}
+              onChange={() => { setRole(r.id); setErr(null); }}
+              onClick={() => { setRole(r.id); setErr(null); }}
+            />
+            <span>
+              <strong>{r.name}</strong>
+              <span className="role-summary">{r.summary}</span>
+              <span className="muted small">{r.detail}</span>
+            </span>
+          </label>
+        ))}
+      </fieldset>
       <button
         className="btn large"
-        disabled={busy}
+        disabled={busy || !role}
         onClick={async () => {
-          if (!confirm(`Start now? You'll have ${minutes} minutes, and the timer can't be paused.`)) return;
+          if (!chosen) return;
+          if (!confirm(`Start the ${chosen.name} assessment now?\n\nYou'll have ${minutes} minutes, the timer can't be paused, and you can't change roles after starting.`)) return;
           setBusy(true);
-          const r = await startAttempt(token);
+          const r = await startAttempt(token, chosen.id);
           if (!r.ok) {
-            setErr(r.reason === "closed" ? "This link has expired." : "Something went wrong. Please try again.");
+            setErr(r.reason === "closed" ? "This link has expired." : r.message ?? "Something went wrong. Please try again.");
             setBusy(false);
             return;
           }
           router.refresh();
         }}
       >
-        {busy ? "Starting…" : "Start assessment"}
+        {busy ? "Starting…" : chosen ? `Start ${chosen.name} assessment` : "Choose a role to start"}
       </button>
       {err && <p className="error-text">{err}</p>}
     </div>

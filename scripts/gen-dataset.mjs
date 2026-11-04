@@ -12,7 +12,8 @@ const pick = (arr, w) => {
 };
 
 const plans = { basic: 29, pro: 79, enterprise: 249 };
-const regions = ["NA", "EMEA", "APAC", "LATAM"];
+// Note: avoid "NA" as a code, because pandas reads it as missing by default.
+const regions = ["AMER", "EMEA", "APAC", "LATAM"];
 const rows = [];
 for (let i = 1; i <= 1200; i++) {
   const plan = pick(Object.keys(plans), [0.55, 0.33, 0.12]);

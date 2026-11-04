@@ -5,7 +5,26 @@ function esc(s: string) {
 function inline(s: string) {
   return esc(s)
     .replace(/`([^`]+)`/g, "<code>$1</code>")
-    .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+    .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+    .replace(/(^|[^*])\*([^*\s][^*]*)\*/g, "$1<em>$2</em>");
+}
+
+/** Lists with one level of nesting: indented items become a sub-list of the item above. */
+function list(lines: string[]) {
+  const marker = /^\s*(-|\d+\.)\s/;
+  const tag = (l: string) => (/^\s*\d+\./.test(l) ? "ol" : "ul");
+  const items: { text: string; children: string[] }[] = [];
+  for (const l of lines) {
+    if (/^\s{2,}/.test(l) && items.length) items[items.length - 1].children.push(l);
+    else items.push({ text: l, children: [] });
+  }
+  const li = items.map(({ text, children }) => {
+    const sub = children.length
+      ? `<${tag(children[0])}>${children.map((c) => `<li>${inline(c.replace(marker, ""))}</li>`).join("")}</${tag(children[0])}>`
+      : "";
+    return `<li>${inline(text.replace(marker, ""))}${sub}</li>`;
+  });
+  return `<${tag(lines[0])}>${li.join("")}</${tag(lines[0])}>`;
 }
 
 export function toHtml(md: string) {
@@ -21,10 +40,7 @@ export function toHtml(md: string) {
           .map((r) => `<tr>${cells(r).map((c) => `<td>${c}</td>`).join("")}</tr>`)
           .join("")}</tbody></table>`;
       }
-      if (lines.every((l) => /^\s*(-|\d+\.)\s/.test(l))) {
-        const tag = /^\s*\d+\./.test(lines[0]) ? "ol" : "ul";
-        return `<${tag}>${lines.map((l) => `<li>${inline(l.replace(/^\s*(-|\d+\.)\s/, ""))}</li>`).join("")}</${tag}>`;
-      }
+      if (lines.every((l) => /^\s*(-|\d+\.)\s/.test(l))) return list(lines);
       return `<p>${lines.map(inline).join("<br/>")}</p>`;
     })
     .join("");

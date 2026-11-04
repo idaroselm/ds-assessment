@@ -12,6 +12,9 @@ type Props = {
   title: string;
   candidateName: string;
   questions: PublicQuestion[];
+  /** Questions [0, coreCount) are the shared core; the rest are the role section. */
+  coreCount: number;
+  roleName: string;
   initialAnswers: Answers;
   initialTabSwitches: number;
   deadlineIso: string;
@@ -157,7 +160,7 @@ export function TestRunner(p: Props) {
       <header className="runner-top">
         <div className="runner-title">
           <strong>{p.title}</strong>
-          <span className="muted small">{p.candidateName}</span>
+          <span className="muted small">{p.candidateName} · {p.roleName}</span>
         </div>
         <div className={`clock ${lowTime ? "low" : ""}`} role="timer" aria-live={lowTime ? "polite" : "off"}>
           {formatClock(remaining)}
@@ -189,6 +192,9 @@ export function TestRunner(p: Props) {
           <ol>
             {p.questions.map((qq, i) => (
               <li key={qq.id}>
+                {(i === 0 || i === p.coreCount) && (
+                  <p className="qnav-section">{i === 0 ? "Core (all roles)" : p.roleName}</p>
+                )}
                 <button className={`qnav-item ${i === current ? "active" : ""}`} onClick={() => { flush(); setCurrent(i); }}>
                   <span className={`dot ${isAnswered(qq, answers[qq.id]) ? "done" : ""}`} aria-hidden />
                   <span className="qnav-label">{i + 1}. {qq.title}</span>
@@ -201,7 +207,7 @@ export function TestRunner(p: Props) {
 
         <main className="question">
           <p className="eyebrow">
-            Question {current + 1} of {p.questions.length} · {q.points} pts ·{" "}
+            {current < p.coreCount ? "Core" : p.roleName} · Question {current + 1} of {p.questions.length} · {q.points} pts ·{" "}
             {{ mcq: "Multiple choice", python: "Python", sql: "SQL", dataset: "Applied analysis" }[q.type]}
           </p>
           <h2>{q.title}</h2>

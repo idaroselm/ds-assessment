@@ -46,12 +46,22 @@ export type DatasetQuestion = Base & {
 
 export type Question = McqQuestion | PythonQuestion | SqlQuestion | DatasetQuestion;
 
+export type Track = {
+  id: string;
+  name: string;
+  /** One-line description shown on the role picker. */
+  summary: string;
+  questions: Question[];
+};
+
 export type Assessment = {
   title: string;
   description: string;
   defaultTimeLimitMinutes: number;
   instructions: string[];
-  questions: Question[];
+  /** Questions every candidate answers, before their role track. */
+  core: Question[];
+  tracks: Track[];
 };
 
 /** Question as sent to the candidate's browser: no answer keys or rubrics. */
@@ -83,7 +93,7 @@ export type Candidate = {
   started_at: string | null;
   submitted_at: string | null;
   answers: Answers;
-  meta: { tabSwitches?: number; autoSubmitted?: boolean; lastSavedAt?: string };
+  meta: { role?: string; tabSwitches?: number; autoSubmitted?: boolean; lastSavedAt?: string };
   scores: Record<string, QuestionScore>;
   overall_feedback: string | null;
   scored_by: string | null;

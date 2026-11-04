@@ -1,9 +1,9 @@
-import type { Answers, Assessment, Candidate, QuestionScore } from "./types";
+import type { Answers, Candidate, Question, QuestionScore } from "./types";
 
 /** Auto-score multiple-choice questions (all-or-nothing). Other types are left for evaluators. */
-export function autoScores(assessment: Assessment, answers: Answers): Record<string, QuestionScore> {
+export function autoScores(questions: Question[], answers: Answers): Record<string, QuestionScore> {
   const out: Record<string, QuestionScore> = {};
-  for (const q of assessment.questions) {
+  for (const q of questions) {
     if (q.type !== "mcq") continue;
     const picked = [...(answers[q.id]?.choice ?? [])].sort();
     const correct = [...q.correct].sort();
@@ -13,16 +13,16 @@ export function autoScores(assessment: Assessment, answers: Answers): Record<str
   return out;
 }
 
-export function totals(assessment: Assessment, c: Candidate) {
-  const max = assessment.questions.reduce((s, q) => s + q.points, 0);
+export function totals(questions: Question[], c: Candidate) {
+  const max = questions.reduce((s, q) => s + q.points, 0);
   let total = 0;
   let scored = 0;
-  for (const q of assessment.questions) {
+  for (const q of questions) {
     const s = c.scores[q.id]?.score;
     if (typeof s === "number") {
       total += s;
       scored++;
     }
   }
-  return { total, max, complete: scored === assessment.questions.length };
+  return { total, max, complete: scored === questions.length };
 }

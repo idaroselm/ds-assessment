@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
-import { ASSESSMENT, maxPoints, toPublic } from "@/lib/assessment";
+import { ASSESSMENT, maxPoints, questionsFor, roleLabel, toPublic } from "@/lib/assessment";
+import type { Question } from "@/lib/types";
 import { finalizeIfTimedOut } from "@/lib/attempt";
 import { db } from "@/lib/store";
 import { deadline, status } from "@/lib/timing";
@@ -39,7 +40,22 @@ export default async function CandidatePage({ params }: { params: Promise<{ toke
   }
 
   if (s === "not_started") {
-    const counts = ASSESSMENT.questions.reduce<Record<string, number>>((m, q) => ((m[q.type] = (m[q.type] ?? 0) + 1), m), {});
+    const describe = (qs: Question[]) => {
+      const n = (t: Question["type"]) => qs.filter((q) => q.type === t).length;
+      const parts = [
+        n("mcq") && `${n("mcq")} multiple choice`,
+        n("python") && `${n("python")} Python`,
+        n("sql") && `${n("sql")} SQL`,
+        n("dataset") && `${n("dataset")} applied case`,
+      ].filter(Boolean);
+      return `${qs.length} questions: ${parts.join(" · ")}`;
+    };
+    const roles = ASSESSMENT.tracks.map((t) => ({
+      id: t.id,
+      name: t.name,
+      summary: t.summary,
+      detail: `Role section: ${describe(t.questions)} · ${maxPoints(t.questions)} pts`,
+    }));
     return (
       <main className="narrow">
         <p className="eyebrow">Technical assessment</p>
@@ -47,26 +63,27 @@ export default async function CandidatePage({ params }: { params: Promise<{ toke
         <p className="lead">Hi {c.name.split(" ")[0]}. {ASSESSMENT.description}</p>
         <div className="facts">
           <div><strong>{c.time_limit_minutes} min</strong><span>time limit once you start</span></div>
-          <div><strong>{ASSESSMENT.questions.length} questions</strong><span>{maxPoints()} points total</span></div>
+          <div><strong>{maxPoints(questionsFor(ASSESSMENT.tracks[0].id))} points</strong><span>core {maxPoints(ASSESSMENT.core)} + role section {maxPoints(ASSESSMENT.tracks[0].questions)}</span></div>
           <div><strong><LocalTime iso={c.expires_at} zone /></strong><span>you must start before this time</span></div>
         </div>
-        <p className="muted small">
-          {counts.mcq ?? 0} multiple choice · {counts.python ?? 0} Python · {counts.sql ?? 0} SQL · {counts.dataset ?? 0} applied data analysis
-        </p>
+        <p className="muted small">Core section (everyone): {describe(ASSESSMENT.core)}</p>
         <h2>Before you begin</h2>
         <ul>{ASSESSMENT.instructions.map((i) => <li key={i}>{i}</li>)}</ul>
         <p className="muted small">Use a laptop or desktop with a recent version of Chrome, Edge, Firefox or Safari.</p>
-        <StartButton token={token} minutes={c.time_limit_minutes} />
+        <StartButton token={token} minutes={c.time_limit_minutes} roles={roles} />
       </main>
     );
   }
 
+  const questions = questionsFor(c.meta.role);
   return (
     <TestRunner
       token={token}
       title={ASSESSMENT.title}
       candidateName={c.name}
-      questions={ASSESSMENT.questions.map(toPublic)}
+      questions={questions.map(toPublic)}
+      roleName={roleLabel(c.meta.role, true)}
+      coreCount={ASSESSMENT.core.length}
       initialAnswers={c.answers}
       initialTabSwitches={c.meta.tabSwitches ?? 0}
       deadlineIso={deadline(c)!.toISOString()}

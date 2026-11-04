@@ -1,46 +1,292 @@
-import type { Assessment, PublicQuestion, Question } from "./types";
+import type { Assessment, PublicQuestion, Question, Track } from "./types";
 
 /**
- * The assessment content. Edit this file to change questions, points, and rubrics.
- * Answer keys, rubrics and reference notes stay on the server: see toPublic() below.
+ * The assessment content. Edit this file to change questions, points, rubrics and roles.
  *
- * Changing questions after candidates have started is safe as long as you keep
- * question `id`s stable; answers and scores are keyed by id.
+ * Structure: every candidate answers the CORE questions, then the questions of the
+ * role TRACK they pick on the welcome screen. Keep core + each track = 100 points so
+ * scores are comparable across roles.
+ *
+ * Answer keys, rubrics and reference notes stay on the server: see toPublic() below.
+ * Question `id`s must be unique across core and all tracks, and should stay stable once
+ * candidates have started (answers and scores are keyed by id).
  */
-export const ASSESSMENT: Assessment = {
-  title: "Data Science Technical Assessment",
-  description:
-    "Statistics and ML concepts, Python, SQL, and a short applied analysis on a real-world-style dataset.",
-  defaultTimeLimitMinutes: 120,
-  instructions: [
-    "Your answers save automatically as you work. If you close the tab you can come back with the same link, but the timer keeps running.",
-    "Python and SQL run directly in your browser. You don't need to install anything. The first Python run takes a few seconds to load.",
-    "You may use official documentation (pandas, scikit-learn, Python, SQL). Please don't use AI assistants or get help from other people.",
-    "When the timer reaches zero, your answers are submitted automatically.",
-  ],
+
+const DATASET = { datasetUrl: "/datasets/subscriptions.csv", datasetFilename: "subscriptions.csv" };
+
+const DATASET_ISSUES = `Planted data issues: 12 exact duplicate rows; ~40 blank days_since_last_login; ~15 blank region;
+6 rows with tenure_months = -1; 8 inconsistent plan labels ("Pro", "BASIC", "pro "); one monthly_fee = 99999.
+True churn drivers (by construction): days since last login (strongest), support tickets, basic plan,
+short tenure; enterprise and discounts are protective. Region has no real effect. Base churn rate ≈ 27%.`;
+
+// ═══════════════════════════════ CORE (40 pts, all roles) ═══════════════════════════════
+const CORE: Question[] = [
+  {
+    id: "mcq-pvalue",
+    type: "mcq",
+    title: "Interpreting a p-value",
+    points: 5,
+    prompt:
+      "An A/B test of a new checkout page reports p = 0.03 for the difference in conversion rate (α = 0.05). Which statement is correct?",
+    options: [
+      "There is a 3% probability that the new page is no better than the old one.",
+      "If there were truly no difference, a result at least this extreme would occur about 3% of the time.",
+      "There is a 97% probability that the new page is better.",
+      "The new page increases conversion by 3 percentage points.",
+    ],
+    correct: [1],
+    explanation: "A p-value is P(data at least this extreme | H0), not P(H0 | data).",
+  },
+  {
+    id: "mcq-aggregation",
+    type: "mcq",
+    title: "Aggregated vs. segmented results",
+    points: 5,
+    prompt:
+      "Hospital A has a higher overall patient survival rate than Hospital B. But within each severity group (mild and severe), Hospital B's survival rate is higher. What is the most likely explanation?",
+    options: [
+      "The data must contain an error, because this can't happen.",
+      "Hospital A treats a much larger share of mild cases, so its overall rate is inflated by its case mix (Simpson's paradox).",
+      "Hospital B has a smaller sample, so its subgroup rates are unreliable.",
+      "Overall rates are always more trustworthy than subgroup rates.",
+    ],
+    correct: [1],
+    explanation: "Simpson's paradox: a confounder (severity) is unevenly distributed between the groups.",
+  },
+  {
+    id: "mcq-leftjoin",
+    type: "mcq",
+    title: "SQL join semantics",
+    points: 5,
+    prompt:
+      "Query: SELECT c.id, o.amount FROM customers c LEFT JOIN orders o ON o.customer_id = c.id WHERE o.status = 'paid'. What happens to customers who have no orders?",
+    options: [
+      "They appear once with amount = NULL.",
+      "They are excluded, because the WHERE filter removes rows where o.status is NULL. The LEFT JOIN effectively becomes an INNER JOIN.",
+      "They appear with amount = 0.",
+      "The query raises an error.",
+    ],
+    correct: [1],
+    explanation: "Move the condition into the ON clause to keep unmatched customers.",
+  },
+  {
+    id: "sql-regions",
+    type: "sql",
+    title: "Regional revenue report",
+    points: 25,
+    prompt: `Write one SQLite query that returns, **for every region that has at least one customer**:
+
+| column | meaning |
+|---|---|
+| \`region\` | the region |
+| \`n_customers\` | all customers in that region |
+| \`n_buyers_2025\` | customers with at least one **paid** order dated in 2025 |
+| \`revenue_2025\` | total of **paid** 2025 order amounts (0 if none, not NULL) |
+
+Ignore orders with \`status = 'refunded'\`. Sort by \`revenue_2025\` descending, then \`region\` ascending.`,
+    schemaDescription: `customers(id INTEGER, name TEXT, region TEXT, signup_date TEXT)
+orders(id INTEGER, customer_id INTEGER, order_date TEXT 'YYYY-MM-DD', amount REAL, status TEXT 'paid' | 'refunded')`,
+    setupSql: `CREATE TABLE customers (id INTEGER PRIMARY KEY, name TEXT, region TEXT, signup_date TEXT);
+CREATE TABLE orders (id INTEGER PRIMARY KEY, customer_id INTEGER, order_date TEXT, amount REAL, status TEXT);
+INSERT INTO customers VALUES
+ (1,'Ada','NA','2023-02-01'),(2,'Ben','NA','2023-05-11'),(3,'Cy','EMEA','2024-01-09'),
+ (4,'Dee','EMEA','2022-11-30'),(5,'Eli','APAC','2024-06-14'),(6,'Fay','APAC','2023-08-08'),
+ (7,'Gus','LATAM','2023-03-03'),(8,'Hal','NA','2025-01-20'),(9,'Ivy','EMEA','2025-07-01'),
+ (10,'Jo','LATAM','2024-09-09');
+INSERT INTO orders VALUES
+ (1,1,'2025-01-15',120,'paid'),(2,1,'2025-03-02',80,'paid'),(3,2,'2024-12-30',200,'paid'),
+ (4,2,'2025-02-11',50,'refunded'),(5,3,'2025-05-20',300,'paid'),(6,3,'2025-06-01',45.5,'paid'),
+ (7,4,'2024-07-07',99,'paid'),(8,5,'2025-08-19',410,'paid'),(9,6,'2025-09-03',60,'paid'),
+ (10,6,'2025-09-04',60,'paid'),(11,7,'2024-03-03',150,'paid'),(12,8,'2025-10-10',75,'paid'),
+ (13,9,'2026-01-02',500,'paid'),(14,10,'2025-11-11',20,'refunded');`,
+    starter: `-- Explore the tables first, e.g.
+SELECT * FROM orders LIMIT 5;
+`,
+    rubric: [
+      { criterion: "All 4 regions present incl. LATAM with 0 (LEFT JOIN / filter in ON, not WHERE)", points: 7 },
+      { criterion: "Refunded and non-2025 orders excluded correctly", points: 6 },
+      { criterion: "n_buyers_2025 uses COUNT(DISTINCT …) (Ada has 2 orders)", points: 5 },
+      { criterion: "revenue_2025 is 0 not NULL (COALESCE); correct ordering", points: 4 },
+      { criterion: "Readable query", points: 3 },
+    ],
+    reference: `Expected output:
+APAC  | 2 | 2 | 530.0
+EMEA  | 3 | 1 | 345.5
+NA    | 3 | 2 | 275.0
+LATAM | 2 | 0 | 0
+
+Reference solution:
+SELECT c.region,
+       COUNT(DISTINCT c.id) AS n_customers,
+       COUNT(DISTINCT o.customer_id) AS n_buyers_2025,
+       COALESCE(SUM(o.amount), 0) AS revenue_2025
+FROM customers c
+LEFT JOIN orders o
+  ON o.customer_id = c.id AND o.status = 'paid'
+ AND o.order_date >= '2025-01-01' AND o.order_date < '2026-01-01'
+GROUP BY c.region
+ORDER BY revenue_2025 DESC, c.region;`,
+  },
+];
+
+// ═══════════════════════════ TRACK: Data Analyst / Analytics & BI (60 pts) ═══════════════════════════
+const ANALYST: Track = {
+  id: "analyst",
+  name: "Data Analyst / Analytics & BI",
+  summary: "Experimentation, metric design, SQL reporting with window functions, and turning data into a stakeholder briefing.",
   questions: [
-    // ───────────────────────────── Multiple choice (20 pts) ─────────────────────────────
     {
-      id: "mcq-pvalue",
+      id: "da-mcq-peeking",
       type: "mcq",
-      title: "Interpreting a p-value",
-      points: 4,
+      title: "Peeking at an A/B test",
+      points: 5,
       prompt:
-        "An A/B test of a new checkout page reports p = 0.03 for the difference in conversion rate (α = 0.05). Which statement is correct?",
+        "A product manager checks an A/B test dashboard every day and plans to stop the test the first day p < 0.05. What is the main problem?",
       options: [
-        "There is a 3% probability that the new page is no better than the old one.",
-        "If there were truly no difference, a result at least this extreme would occur about 3% of the time.",
-        "There is a 97% probability that the new page is better.",
-        "The new page increases conversion by 3 percentage points.",
+        "Nothing. Checking more often just gets the answer sooner.",
+        "Repeatedly testing and stopping at the first significant result inflates the false-positive rate well above 5%.",
+        "Daily checks reduce the statistical power of the test.",
+        "The p-value becomes biased toward the control group.",
       ],
       correct: [1],
-      explanation: "A p-value is P(data at least this extreme | H0), not P(H0 | data).",
+      explanation: "Optional stopping. Fix with a pre-set sample size or a sequential testing method.",
     },
+    {
+      id: "da-mcq-skew",
+      type: "mcq",
+      title: "Summarizing a skewed metric",
+      points: 5,
+      prompt:
+        "Revenue per customer is heavily right-skewed: most customers pay $30–80 per month, but a few enterprise accounts pay over $10,000. Leadership asks what a typical customer pays. What should you report?",
+      options: [
+        "The mean, because it uses all the data.",
+        "The median, ideally with the mean and the enterprise share noted alongside it.",
+        "The maximum, to highlight the top accounts.",
+        "The mode, because it's robust to outliers.",
+      ],
+      correct: [1],
+    },
+    {
+      id: "da-mcq-chart",
+      type: "mcq",
+      title: "Choosing a chart",
+      points: 5,
+      prompt:
+        "You need to show executives how the monthly churn rate of 4 subscription plans has trended over the last 18 months, so they can compare plans. Which chart fits best?",
+      options: [
+        "One pie chart per month showing each plan's share of churned customers.",
+        "A stacked bar chart of churned customer counts per month.",
+        "A line chart with one line per plan (churn rate on the y-axis, month on the x-axis).",
+        "A 3D bar chart with plan, month and churn rate as the three axes.",
+      ],
+      correct: [2],
+      explanation: "Rates (not counts) over time, compared across a few series: lines. Pie and stacked counts hide the rate trend.",
+    },
+    {
+      id: "da-sql-monthly",
+      type: "sql",
+      title: "Monthly revenue with growth",
+      points: 20,
+      prompt: `Write one SQLite query that returns one row per month of **2025** that has paid orders:
+
+| column | meaning |
+|---|---|
+| \`month\` | \`'YYYY-MM'\` |
+| \`revenue\` | total of **paid** order amounts in the month |
+| \`active_customers\` | distinct customers with a paid order in the month |
+| \`revenue_per_customer\` | revenue ÷ active_customers, rounded to 2 decimals |
+| \`mom_growth_pct\` | % change in revenue vs. the previous month, rounded to 1 decimal (NULL for the first month) |
+
+Ignore refunded orders and orders outside 2025. Sort by \`month\`. *Hint: SQLite supports window functions like \`LAG()\`.*`,
+      schemaDescription: `orders(id INTEGER, customer_id INTEGER, order_date TEXT 'YYYY-MM-DD', amount REAL, status TEXT 'paid' | 'refunded')`,
+      setupSql: `CREATE TABLE orders (id INTEGER PRIMARY KEY, customer_id INTEGER, order_date TEXT, amount REAL, status TEXT);
+INSERT INTO orders VALUES
+ (1,101,'2024-12-28',90,'paid'),(2,101,'2025-01-05',120,'paid'),(3,102,'2025-01-17',80,'paid'),
+ (4,103,'2025-01-30',200,'refunded'),(5,101,'2025-02-02',60,'paid'),(6,104,'2025-02-14',150,'paid'),
+ (7,104,'2025-02-20',50,'paid'),(8,105,'2025-02-27',40,'paid'),(9,102,'2025-03-03',300,'paid'),
+ (10,106,'2025-03-09',25,'refunded'),(11,101,'2025-03-21',75,'paid'),(12,107,'2025-04-02',110,'paid'),
+ (13,104,'2025-04-11',90,'paid'),(14,108,'2025-04-19',60,'paid'),(15,102,'2025-04-25',40,'paid');`,
+      starter: `SELECT * FROM orders ORDER BY order_date LIMIT 5;
+`,
+      rubric: [
+        { criterion: "Month bucketing + filters (paid only, 2025 only: Dec-2024 and refunds excluded)", points: 5 },
+        { criterion: "revenue and active_customers correct (COUNT DISTINCT; customer 104 ordered twice in Feb)", points: 5 },
+        { criterion: "MoM growth via LAG (or self-join), correct formula, NULL for January", points: 6 },
+        { criterion: "Rounding, column names, ordering", points: 2 },
+        { criterion: "Readable query (CTE, clear aliases)", points: 2 },
+      ],
+      reference: `Expected output:
+2025-01 | 200.0 | 2 | 100.0 | NULL
+2025-02 | 300.0 | 3 | 100.0 | 50.0
+2025-03 | 375.0 | 2 | 187.5 | 25.0
+2025-04 | 300.0 | 4 | 75.0  | -20.0
+
+Reference solution:
+WITH monthly AS (
+  SELECT strftime('%Y-%m', order_date) AS month,
+         SUM(amount) AS revenue,
+         COUNT(DISTINCT customer_id) AS active_customers
+  FROM orders
+  WHERE status = 'paid' AND order_date >= '2025-01-01' AND order_date < '2026-01-01'
+  GROUP BY 1
+)
+SELECT month, revenue, active_customers,
+       ROUND(revenue / active_customers, 2) AS revenue_per_customer,
+       ROUND(100.0 * (revenue - LAG(revenue) OVER (ORDER BY month))
+             / LAG(revenue) OVER (ORDER BY month), 1) AS mom_growth_pct
+FROM monthly ORDER BY month;`,
+    },
+    {
+      id: "da-case-briefing",
+      type: "dataset",
+      title: "Applied case: churn briefing for leadership",
+      points: 25,
+      ...DATASET,
+      prompt: `The Head of Customer Success wants a **one-page churn briefing** before next week's leadership meeting.
+
+\`subscriptions.csv\` (~1,200 rows) has one row per customer: plan, region, seats, monthly fee, discount, tenure, support tickets in the last 90 days, days since last login, and \`churned\` (1 = cancelled).
+
+Using Python in the editor below (pandas and numpy are available, and the file is already in the working directory):
+
+1. **Clean** the data. Note any data-quality problems and how you handled them.
+2. **Build the KPI tables** a dashboard would show: overall churn rate; churn rate by plan, by region and by a tenure band you define; and **monthly revenue at risk** (the fees of churned customers).
+3. **Find the segment** leadership should focus on, and back it up with numbers.
+4. **Write the briefing** in the box below the editor.
+
+Print your tables. Charts aren't needed: describe in the write-up which chart you'd put on the dashboard for each table.`,
+      starter: `import pandas as pd
+
+df = pd.read_csv("subscriptions.csv")
+print(df.shape)
+print(df.head())
+`,
+      writeupPrompt:
+        "Briefing (200–350 words, written for a non-technical executive): the headline numbers, the segment to focus on and why, one concrete recommendation with how you'd measure whether it worked, and any data caveats.",
+      rubric: [
+        { criterion: "Cleaning: duplicates, plan labels, invalid tenure, fee outlier, missing values handled and noted", points: 6 },
+        { criterion: "KPIs correct: churn rates by segment, revenue at risk computed on clean data", points: 7 },
+        { criterion: "Segment insight backed by numbers (e.g. inactive basic-plan customers), not just one cut", points: 5 },
+        { criterion: "Briefing: clear for executives, actionable recommendation with a success metric, caveats", points: 7 },
+      ],
+      reference: `${DATASET_ISSUES}
+Strong answers: bucket days_since_last_login and tenure; show basic-plan + long-inactive customers churn far above
+average; quantify revenue at risk (note the 99999 fee would distort it badly if not handled); recommend e.g. a
+re-engagement campaign for customers inactive > N days, measured with a holdout group. Penalize claims that region matters.`,
+    },
+  ],
+};
+
+// ═══════════════════════════════ TRACK: Data Scientist / ML (60 pts) ═══════════════════════════════
+const SCIENTIST: Track = {
+  id: "scientist",
+  name: "Data Scientist / ML",
+  summary: "Modeling pitfalls, evaluation metrics, implementing metrics in Python, and an end-to-end churn modeling case.",
+  questions: [
     {
       id: "mcq-leakage",
       type: "mcq",
       title: "Data leakage",
-      points: 4,
+      points: 5,
       prompt: "Which of the following introduce data leakage? Select all that apply.",
       options: [
         "Fitting a StandardScaler on the full dataset before the train/test split.",
@@ -49,14 +295,13 @@ export const ASSESSMENT: Assessment = {
         "Imputing missing values with the median of the training set, then applying that value to the test set.",
       ],
       correct: [0, 1],
-      explanation:
-        "(A) leaks test-set statistics; (B) is only known after the outcome. (C) and (D) are correct practice.",
+      explanation: "(A) leaks test-set statistics; (B) is only known after the outcome. (C) and (D) are correct practice.",
     },
     {
       id: "mcq-imbalance",
       type: "mcq",
       title: "Evaluating an imbalanced classifier",
-      points: 4,
+      points: 5,
       prompt:
         "A fraud model is evaluated on data where 1% of transactions are fraudulent. It reaches 99% accuracy. What is the most appropriate next step?",
       options: [
@@ -71,7 +316,7 @@ export const ASSESSMENT: Assessment = {
       id: "mcq-knn",
       type: "mcq",
       title: "Bias–variance trade-off",
-      points: 4,
+      points: 5,
       prompt: "In k-nearest neighbors classification, what typically happens as k increases from 1 to a large value?",
       options: [
         "Bias decreases and variance increases.",
@@ -82,28 +327,10 @@ export const ASSESSMENT: Assessment = {
       correct: [1],
     },
     {
-      id: "mcq-leftjoin",
-      type: "mcq",
-      title: "SQL join semantics",
-      points: 4,
-      prompt:
-        "Query: SELECT c.id, o.amount FROM customers c LEFT JOIN orders o ON o.customer_id = c.id WHERE o.status = 'paid'. What happens to customers who have no orders?",
-      options: [
-        "They appear once with amount = NULL.",
-        "They are excluded, because the WHERE filter removes rows where o.status is NULL. The LEFT JOIN effectively becomes an INNER JOIN.",
-        "They appear with amount = 0.",
-        "The query raises an error.",
-      ],
-      correct: [1],
-      explanation: "Move the condition into the ON clause to keep unmatched customers.",
-    },
-
-    // ───────────────────────────── Python (20 pts) ─────────────────────────────
-    {
       id: "py-metrics",
       type: "python",
       title: "Classification metrics from scratch",
-      points: 20,
+      points: 15,
       prompt: `Implement \`confusion_metrics(y_true, y_pred)\` **without using scikit-learn or numpy**.
 
 - Inputs are equal-length lists of 0/1 labels (1 = positive class).
@@ -133,12 +360,12 @@ assert m["precision"] == 0.0 and m["recall"] == 0.0 and m["f1"] == 0.0, "zero-di
 print("All visible tests passed ✅")
 `,
       rubric: [
-        { criterion: "Correct tp/fp/fn/tn counts", points: 5 },
-        { criterion: "Correct precision, recall, F1 incl. zero-denominator handling", points: 6 },
-        { criterion: "Input validation (length mismatch, non-binary values → ValueError)", points: 4 },
-        { criterion: "Readable, idiomatic code (naming, no needless complexity)", points: 5 },
+        { criterion: "Correct tp/fp/fn/tn counts", points: 4 },
+        { criterion: "Correct precision, recall, F1 incl. zero-denominator handling", points: 5 },
+        { criterion: "Input validation (length mismatch, non-binary values → ValueError)", points: 3 },
+        { criterion: "Readable, idiomatic code (naming, no needless complexity)", points: 3 },
       ],
-      reference: `Hidden cases to try (paste below the candidate's code and Run):
+      reference: `Hidden cases to try (paste into "append extra code" and Run):
 assert confusion_metrics([1,1],[1,1])["f1"] == 1.0
 assert confusion_metrics([1,0],[0,0])["recall"] == 0.0
 try: confusion_metrics([1],[1,0]); raise SystemExit("no ValueError for length")
@@ -147,76 +374,13 @@ try: confusion_metrics([2],[1]); raise SystemExit("no ValueError for label")
 except ValueError: pass
 print("hidden ok")`,
     },
-
-    // ───────────────────────────── SQL (20 pts) ─────────────────────────────
-    {
-      id: "sql-regions",
-      type: "sql",
-      title: "Regional revenue report",
-      points: 20,
-      prompt: `Write one SQLite query that returns, **for every region that has at least one customer**:
-
-| column | meaning |
-|---|---|
-| \`region\` | the region |
-| \`n_customers\` | all customers in that region |
-| \`n_buyers_2025\` | customers with at least one **paid** order dated in 2025 |
-| \`revenue_2025\` | total of **paid** 2025 order amounts (0 if none, not NULL) |
-
-Ignore orders with \`status = 'refunded'\`. Sort by \`revenue_2025\` descending, then \`region\` ascending.`,
-      schemaDescription: `customers(id INTEGER, name TEXT, region TEXT, signup_date TEXT)
-orders(id INTEGER, customer_id INTEGER, order_date TEXT 'YYYY-MM-DD', amount REAL, status TEXT 'paid' | 'refunded')`,
-      setupSql: `CREATE TABLE customers (id INTEGER PRIMARY KEY, name TEXT, region TEXT, signup_date TEXT);
-CREATE TABLE orders (id INTEGER PRIMARY KEY, customer_id INTEGER, order_date TEXT, amount REAL, status TEXT);
-INSERT INTO customers VALUES
- (1,'Ada','NA','2023-02-01'),(2,'Ben','NA','2023-05-11'),(3,'Cy','EMEA','2024-01-09'),
- (4,'Dee','EMEA','2022-11-30'),(5,'Eli','APAC','2024-06-14'),(6,'Fay','APAC','2023-08-08'),
- (7,'Gus','LATAM','2023-03-03'),(8,'Hal','NA','2025-01-20'),(9,'Ivy','EMEA','2025-07-01'),
- (10,'Jo','LATAM','2024-09-09');
-INSERT INTO orders VALUES
- (1,1,'2025-01-15',120,'paid'),(2,1,'2025-03-02',80,'paid'),(3,2,'2024-12-30',200,'paid'),
- (4,2,'2025-02-11',50,'refunded'),(5,3,'2025-05-20',300,'paid'),(6,3,'2025-06-01',45.5,'paid'),
- (7,4,'2024-07-07',99,'paid'),(8,5,'2025-08-19',410,'paid'),(9,6,'2025-09-03',60,'paid'),
- (10,6,'2025-09-04',60,'paid'),(11,7,'2024-03-03',150,'paid'),(12,8,'2025-10-10',75,'paid'),
- (13,9,'2026-01-02',500,'paid'),(14,10,'2025-11-11',20,'refunded');`,
-      starter: `-- Explore the tables first, e.g.
-SELECT * FROM orders LIMIT 5;
-`,
-      rubric: [
-        { criterion: "All 4 regions present incl. LATAM with 0 (LEFT JOIN / filter in ON, not WHERE)", points: 6 },
-        { criterion: "Refunded and non-2025 orders excluded correctly", points: 5 },
-        { criterion: "n_buyers_2025 uses COUNT(DISTINCT …) (Ada has 2 orders)", points: 4 },
-        { criterion: "revenue_2025 is 0 not NULL (COALESCE); correct ordering", points: 3 },
-        { criterion: "Readable query", points: 2 },
-      ],
-      reference: `Expected output:
-APAC  | 2 | 2 | 530.0
-EMEA  | 3 | 1 | 345.5
-NA    | 3 | 2 | 275.0
-LATAM | 2 | 0 | 0
-
-Reference solution:
-SELECT c.region,
-       COUNT(DISTINCT c.id) AS n_customers,
-       COUNT(DISTINCT o.customer_id) AS n_buyers_2025,
-       COALESCE(SUM(o.amount), 0) AS revenue_2025
-FROM customers c
-LEFT JOIN orders o
-  ON o.customer_id = c.id AND o.status = 'paid'
- AND o.order_date >= '2025-01-01' AND o.order_date < '2026-01-01'
-GROUP BY c.region
-ORDER BY revenue_2025 DESC, c.region;`,
-    },
-
-    // ───────────────────────────── Applied analysis (40 pts) ─────────────────────────────
     {
       id: "case-churn",
       type: "dataset",
-      title: "Applied case: subscription churn",
-      points: 40,
-      datasetUrl: "/datasets/subscriptions.csv",
-      datasetFilename: "subscriptions.csv",
-      prompt: `You've joined the analytics team of a B2B software company. Leadership wants to know **what drives customer churn and what to do about it**.
+      title: "Applied case: modeling subscription churn",
+      points: 30,
+      ...DATASET,
+      prompt: `You've joined the analytics team of a B2B software company. Leadership wants to know **what drives customer churn and which customers to target**.
 
 \`subscriptions.csv\` (~1,200 rows) has one row per customer: plan, region, seats, monthly fee, discount, tenure, support tickets in the last 90 days, days since last login, and \`churned\` (1 = cancelled).
 
@@ -224,7 +388,7 @@ Using Python in the editor below (pandas, numpy and scikit-learn are available, 
 
 1. **Inspect and clean** the data. Find any data-quality problems and fix them, and document what you did.
 2. **Explore** the relationship between churn and the available features.
-3. **Build and evaluate** a simple model or rule that flags customers at risk. Justify your choice of evaluation metric.
+3. **Build and evaluate** a model that flags customers at risk. Compare it to a simple baseline and justify your evaluation metric.
 4. **Write up** your findings in the box below the editor.
 
 Your code and its output are saved. Evaluators read both the code and the write-up.`,
@@ -236,23 +400,234 @@ print(df.head())
 print(df.dtypes)
 `,
       writeupPrompt:
-        "Write-up (200–350 words): (1) the data issues you found and how you handled them, (2) the strongest churn drivers and your evidence, (3) your model or approach, how you evaluated it, and why you chose that metric, (4) one concrete recommendation for the business and its caveats.",
+        "Write-up (200–350 words): (1) the data issues you found and how you handled them, (2) the strongest churn drivers and your evidence, (3) your model, how you evaluated it against a baseline, and why you chose that metric, (4) one concrete recommendation for the business and its caveats.",
       rubric: [
-        { criterion: "Data quality: finds and handles duplicates, missing values, bad plan labels, negative tenure, fee outlier", points: 10 },
-        { criterion: "Exploration: quantifies churn by plan, inactivity and tickets with sensible comparisons", points: 8 },
-        { criterion: "Modeling: holdout/CV, baseline comparison, metric suited to a ~27% positive rate", points: 10 },
-        { criterion: "Communication: clear, accurate write-up with an actionable, caveated recommendation", points: 8 },
-        { criterion: "Code quality and reproducibility", points: 4 },
+        { criterion: "Data quality: finds and handles duplicates, missing values, bad plan labels, negative tenure, fee outlier", points: 7 },
+        { criterion: "Exploration: quantifies churn by plan, inactivity and tickets with sensible comparisons", points: 6 },
+        { criterion: "Modeling: holdout/CV, no leakage, baseline comparison, metric suited to a ~27% positive rate", points: 8 },
+        { criterion: "Communication: clear, accurate write-up with an actionable, caveated recommendation", points: 6 },
+        { criterion: "Code quality and reproducibility", points: 3 },
       ],
-      reference: `Planted data issues: 12 exact duplicate rows; ~40 blank days_since_last_login; ~15 blank region;
-6 rows with tenure_months = -1; 8 inconsistent plan labels ("Pro", "BASIC", "pro "); one monthly_fee = 99999.
-True drivers (by construction): more days since last login (strongest), more support tickets, basic plan,
-shorter tenure; enterprise and discounts are protective. Region has no real effect. Base churn rate ≈ 27%.
+      reference: `${DATASET_ISSUES}
 A logistic regression typically reaches ROC-AUC ≈ 0.75–0.80. Watch for candidates who claim region matters
 or who report only accuracy.`,
     },
   ],
 };
+
+// ═══════════════════════════════ TRACK: Data Engineer (60 pts) ═══════════════════════════════
+const ENGINEER: Track = {
+  id: "engineer",
+  name: "Data Engineer",
+  summary: "Pipeline reliability, dimensional modeling, deduplicating event data in SQL, and building a validated load step in Python.",
+  questions: [
+    {
+      id: "de-mcq-idempotent",
+      type: "mcq",
+      title: "Safe retries",
+      points: 5,
+      prompt:
+        "A daily job loads yesterday's orders into a warehouse table. It fails halfway through and the scheduler retries it. Which design makes the retry safe?",
+      options: [
+        "Append the rows again. Duplicates can be removed later in reporting.",
+        "Write the day's data so a rerun replaces it: overwrite that date's partition, or MERGE/upsert on the order's unique key.",
+        "Truncate the table and reload the full history on every run.",
+        "Add a delay before retrying so the database can recover.",
+      ],
+      correct: [1],
+      explanation: "Idempotent loads: a rerun gives the same result. Full reloads also work but don't scale, which is the trap.",
+    },
+    {
+      id: "de-mcq-star",
+      type: "mcq",
+      title: "Dimensional modeling",
+      points: 5,
+      prompt: "In a star schema for an online store, which of these tables is a **fact** table?",
+      options: [
+        "customers (one row per customer, with name, region and signup date)",
+        "products (one row per product, with category and list price)",
+        "order_lines (one row per item sold, with quantity, price paid, and keys to customer, product and date)",
+        "calendar (one row per date, with weekday, month and fiscal quarter)",
+      ],
+      correct: [2],
+    },
+    {
+      id: "de-mcq-scd",
+      type: "mcq",
+      title: "Slowly changing dimensions",
+      points: 5,
+      prompt:
+        "Analysts need revenue by the customer's region **at the time of each order**, even when customers later move. How should the customer dimension handle a region change?",
+      options: [
+        "Type 1: overwrite the region with the new value.",
+        "Type 2: add a new row for the customer with valid_from / valid_to dates, and join facts to the version that was current at order time.",
+        "Delete the customer and re-insert them with the new region.",
+        "Store only the current region, and ask analysts to filter by date.",
+      ],
+      correct: [1],
+    },
+    {
+      id: "de-sql-dedupe",
+      type: "sql",
+      title: "Deduplicating an event stream",
+      points: 20,
+      prompt: `\`raw_events\` is loaded from a message queue that delivers **at least once**, so the same \`event_id\` can arrive several times. Producers sometimes resend a corrected version.
+
+Write one SQLite query that returns the clean event table: **exactly one row per \`event_id\`**, keeping the copy with the **latest \`ingested_at\`**. If two copies have the same \`ingested_at\`, keep the one with the higher \`payload_version\`.
+
+- Drop events with a NULL \`user_id\`.
+- Return \`event_id, user_id, event_type, event_ts, payload_version\`.
+- Sort by \`event_ts\`, then \`event_id\`.`,
+      schemaDescription: `raw_events(event_id TEXT, user_id INTEGER, event_type TEXT, event_ts TEXT, ingested_at TEXT, payload_version INTEGER)`,
+      setupSql: `CREATE TABLE raw_events (event_id TEXT, user_id INTEGER, event_type TEXT, event_ts TEXT, ingested_at TEXT, payload_version INTEGER);
+INSERT INTO raw_events VALUES
+ ('e1',1,'signup','2025-03-01 09:00','2025-03-01 09:05',1),
+ ('e2',1,'purchase','2025-03-01 10:00','2025-03-01 10:02',1),
+ ('e2',1,'purchase','2025-03-01 10:00','2025-03-01 11:00',2),
+ ('e3',2,'signup','2025-03-01 10:30','2025-03-01 10:31',1),
+ ('e4',NULL,'page_view','2025-03-01 10:45','2025-03-01 10:46',1),
+ ('e5',2,'purchase','2025-03-01 11:00','2025-03-01 11:01',1),
+ ('e5',2,'refund','2025-03-01 11:00','2025-03-01 11:01',2),
+ ('e6',3,'signup','2025-03-02 08:00','2025-03-02 08:00',1),
+ ('e6',3,'signup','2025-03-02 08:00','2025-03-01 23:59',3);`,
+      starter: `SELECT * FROM raw_events ORDER BY event_id, ingested_at;
+`,
+      rubric: [
+        { criterion: "ROW_NUMBER() (or equivalent) partitioned by event_id, ordered by ingested_at DESC", points: 7 },
+        { criterion: "Tie-break on payload_version DESC (e5 → 'refund'); latest ingest wins over higher version (e6 → v1)", points: 4 },
+        { criterion: "NULL user_id dropped (e4)", points: 3 },
+        { criterion: "Correct columns and ordering", points: 3 },
+        { criterion: "Readable query", points: 3 },
+      ],
+      reference: `Expected output (5 rows):
+e1 | 1 | signup   | 2025-03-01 09:00 | 1
+e2 | 1 | purchase | 2025-03-01 10:00 | 2
+e3 | 2 | signup   | 2025-03-01 10:30 | 1
+e5 | 2 | refund   | 2025-03-01 11:00 | 2
+e6 | 3 | signup   | 2025-03-02 08:00 | 1
+
+Reference solution:
+WITH ranked AS (
+  SELECT *, ROW_NUMBER() OVER (
+           PARTITION BY event_id
+           ORDER BY ingested_at DESC, payload_version DESC) AS rn
+  FROM raw_events
+  WHERE user_id IS NOT NULL
+)
+SELECT event_id, user_id, event_type, event_ts, payload_version
+FROM ranked WHERE rn = 1
+ORDER BY event_ts, event_id;
+
+Common mistakes: GROUP BY event_id with MAX(ingested_at) and bare columns (SQLite allows it but picks
+arbitrary values on ties); ordering by payload_version first.`,
+    },
+    {
+      id: "de-case-pipeline",
+      type: "dataset",
+      title: "Applied case: a validated load step",
+      points: 25,
+      ...DATASET,
+      prompt: `\`subscriptions.csv\` arrives every night from the billing system and is loaded into the warehouse. Downstream dashboards have broken twice because of bad data, so your job is to write the **validation and cleaning step** that runs before the load.
+
+Using Python in the editor below (pandas and numpy are available, and the file is already in the working directory):
+
+1. Implement \`clean(raw) -> (clean_df, rejects_df)\`:
+   - Enforce a schema: expected columns and types, and allowed values for \`plan\` and \`region\`.
+   - Normalize what can safely be fixed, such as label casing and whitespace.
+   - Reject rows that can't be trusted (e.g. impossible values) into \`rejects_df\`, with a \`reason\` column.
+   - Remove exact duplicates, and make sure \`customer_id\` is unique in the output.
+2. Make it **idempotent**: running \`clean()\` on its own output must change nothing.
+3. Print a short data-quality report: row counts in, out and rejected, by reason.
+4. Answer the design questions in the box below the editor.`,
+      starter: `import pandas as pd
+
+EXPECTED_COLUMNS = [
+    "customer_id", "signup_month", "region", "plan", "seats", "monthly_fee",
+    "discount_pct", "tenure_months", "support_tickets_90d", "days_since_last_login", "churned",
+]
+ALLOWED_PLANS = {"basic", "pro", "enterprise"}
+ALLOWED_REGIONS = {"AMER", "EMEA", "APAC", "LATAM"}
+
+
+def clean(raw: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Return (clean_df, rejects_df). rejects_df keeps the original columns plus a 'reason' column."""
+    # TODO
+    raise NotImplementedError
+
+
+raw = pd.read_csv("subscriptions.csv")
+clean_df, rejects = clean(raw)
+print(f"{len(raw)} rows in -> {len(clean_df)} clean, {len(rejects)} rejected")
+print(rejects["reason"].value_counts())
+
+# Idempotency check: cleaning clean data must change nothing
+again, again_rejects = clean(clean_df)
+assert again.equals(clean_df) and len(again_rejects) == 0, "clean() is not idempotent"
+print("Idempotency check passed ✅")
+`,
+      writeupPrompt:
+        "Design questions (150–300 words): (1) which checks should fail the whole load versus only reject rows, and why; (2) how you'd schedule and monitor this job, and what you'd alert on; (3) how you'd handle the billing system adding or renaming a column; (4) how you'd backfill a week of data after a bug fix without creating duplicates.",
+      rubric: [
+        { criterion: "Validation coverage: schema/columns, types, plan & region domains, ranges (negative tenure, fee outlier), missing values", points: 8 },
+        { criterion: "Rejects with clear reasons; normalization vs. rejection choices are sensible; unique customer_id", points: 5 },
+        { criterion: "Idempotent and deterministic (passes the check; no order-dependent dedupe)", points: 4 },
+        { criterion: "Design answers: fail-vs-reject thresholds, monitoring/alerts, schema evolution, idempotent backfill", points: 5 },
+        { criterion: "Code quality: readable, testable functions, no hard-coded row positions", points: 3 },
+      ],
+      reference: `${DATASET_ISSUES}
+Expected handling: normalize "Pro"/"BASIC"/"pro " → lowercase stripped (fix, don't reject); drop the 12 exact
+duplicates; reject tenure_months < 0 and the 99999 fee (reason e.g. "fee_out_of_range"); blank region → reject or
+map to "UNKNOWN" (either is fine if explained); blank days_since_last_login is a legitimate null (never logged in?)
+and arguably should NOT be rejected. A strong candidate fails the whole load on missing columns or a large
+reject rate (e.g. > 5%), and rejects individual rows otherwise.`,
+    },
+  ],
+};
+
+export const ASSESSMENT: Assessment = {
+  title: "Data Science Technical Assessment",
+  description:
+    "A shared core section on statistics and SQL, followed by questions tailored to the role you're applying for.",
+  defaultTimeLimitMinutes: 120,
+  instructions: [
+    "Pick the role you're applying for below. Your questions depend on it, and you can't change it after you start.",
+    "Your answers save automatically as you work. If you close the tab you can come back with the same link, but the timer keeps running.",
+    "Python and SQL run directly in your browser. You don't need to install anything. The first Python run takes a few seconds to load.",
+    "You may use official documentation (pandas, scikit-learn, Python, SQL). Please don't use AI assistants or get help from other people.",
+    "When the timer reaches zero, your answers are submitted automatically.",
+  ],
+  core: CORE,
+  tracks: [ANALYST, SCIENTIST, ENGINEER],
+};
+
+/** Track used for candidates who started before roles existed. */
+const LEGACY_TRACK = "scientist";
+
+export function trackFor(roleId: string | null | undefined): Track | null {
+  return ASSESSMENT.tracks.find((t) => t.id === roleId) ?? null;
+}
+
+/** Display name for a candidate's role. Candidates who started before roles existed get the legacy track. */
+export function roleLabel(roleId: string | null | undefined, started: boolean): string {
+  const t = trackFor(roleId);
+  if (t) return t.name;
+  return started ? `${trackFor(LEGACY_TRACK)!.name} (started before role selection)` : "Not chosen yet";
+}
+
+/** The ordered question list for a role: core first, then the role's track. */
+export function questionsFor(roleId: string | null | undefined): Question[] {
+  const track = trackFor(roleId) ?? trackFor(LEGACY_TRACK)!;
+  return [...ASSESSMENT.core, ...track.questions];
+}
+
+/** Every question across core and all tracks (for exports and lookups). */
+export function allQuestions(): Question[] {
+  return [...ASSESSMENT.core, ...ASSESSMENT.tracks.flatMap((t) => t.questions)];
+}
+
+export function maxPoints(questions: Question[]) {
+  return questions.reduce((s, q) => s + q.points, 0);
+}
 
 /** Strip answer keys, rubrics and evaluator notes before anything is sent to a candidate. */
 export function toPublic(q: Question): PublicQuestion {
@@ -265,8 +640,4 @@ export function toPublic(q: Question): PublicQuestion {
   };
   if (q.type === "mcq") return { ...(rest as Omit<typeof q, "correct">), multiple: q.correct.length > 1 } as PublicQuestion;
   return rest as PublicQuestion;
-}
-
-export function maxPoints() {
-  return ASSESSMENT.questions.reduce((s, q) => s + q.points, 0);
 }

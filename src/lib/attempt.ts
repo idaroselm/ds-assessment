@@ -1,5 +1,5 @@
 import "server-only";
-import { ASSESSMENT } from "./assessment";
+import { questionsFor } from "./assessment";
 import { db } from "./store";
 import { autoScores } from "./scoring";
 import { deadline, GRACE_MS } from "./timing";
@@ -9,10 +9,10 @@ const MAX_TEXT = 50_000;
 const MAX_OUTPUT = 20_000;
 
 /** Keep only known question ids and well-formed, size-capped fields. */
-export function sanitizeAnswers(raw: unknown): Answers {
+export function sanitizeAnswers(raw: unknown, c: Candidate): Answers {
   const out: Answers = {};
   if (!raw || typeof raw !== "object") return out;
-  for (const q of ASSESSMENT.questions) {
+  for (const q of questionsFor(c.meta.role)) {
     const a = (raw as Record<string, unknown>)[q.id] as Record<string, unknown> | undefined;
     if (!a || typeof a !== "object") continue;
     const clean: Answers[string] = {};
@@ -33,7 +33,7 @@ export async function finalize(c: Candidate, answers: Answers, opts: { auto: boo
   return db().update(c.id, {
     answers,
     submitted_at: submittedAt.toISOString(),
-    scores: { ...autoScores(ASSESSMENT, answers), ...manualOnly(c) },
+    scores: { ...autoScores(questionsFor(c.meta.role), answers), ...manualOnly(c) },
     meta: {
       ...c.meta,
       autoSubmitted: opts.auto,

@@ -1,6 +1,6 @@
 import { isAdmin } from "@/lib/auth";
 import { db } from "@/lib/store";
-import { ASSESSMENT } from "@/lib/assessment";
+import { allQuestions, questionsFor, roleLabel } from "@/lib/assessment";
 import { status } from "@/lib/timing";
 import { totals } from "@/lib/scoring";
 
@@ -16,16 +16,17 @@ function csvCell(v: unknown) {
 export async function GET() {
   if (!(await isAdmin())) return new Response("Unauthorized", { status: 401 });
   const rows = await db().list();
-  const qs = ASSESSMENT.questions;
+  // One column per question across all roles; blank where a question isn't in the candidate's track.
+  const qs = allQuestions();
   const header = [
-    "name", "email", "status", "started_at", "submitted_at", "auto_submitted", "tab_switches",
+    "name", "email", "role", "status", "started_at", "submitted_at", "auto_submitted", "tab_switches",
     "total", "max", ...qs.map((q) => `${q.id}_score`), ...qs.map((q) => `${q.id}_feedback`),
     "overall_feedback", "scored_by", "scored_at",
   ];
   const lines = rows.map((c) => {
-    const t = totals(ASSESSMENT, c);
+    const t = totals(questionsFor(c.meta.role), c);
     return [
-      c.name, c.email, status(c), c.started_at, c.submitted_at, c.meta.autoSubmitted ?? false, c.meta.tabSwitches ?? 0,
+      c.name, c.email, c.started_at || c.meta.role ? roleLabel(c.meta.role, !!c.started_at) : "", status(c), c.started_at, c.submitted_at, c.meta.autoSubmitted ?? false, c.meta.tabSwitches ?? 0,
       t.total, t.max, ...qs.map((q) => c.scores[q.id]?.score ?? ""), ...qs.map((q) => c.scores[q.id]?.comment ?? ""),
       c.overall_feedback, c.scored_by, c.scored_at,
     ].map(csvCell).join(",");

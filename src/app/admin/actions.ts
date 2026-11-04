@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { checkPassword, endSession, requireAdmin, startSession } from "@/lib/auth";
 import { db, newCandidate } from "@/lib/store";
-import { ASSESSMENT } from "@/lib/assessment";
+import { ASSESSMENT, questionsFor } from "@/lib/assessment";
 import type { QuestionScore } from "@/lib/types";
 
 export async function login(_: unknown, form: FormData) {
@@ -55,7 +55,7 @@ export async function saveScores(
   const c = await db().getById(id);
   if (!c) return { ok: false as const, error: "Candidate not found." };
   const scores: Record<string, QuestionScore> = {};
-  for (const q of ASSESSMENT.questions) {
+  for (const q of questionsFor(c.meta.role)) {
     const s = input.scores[q.id];
     if (!s) continue;
     const n = s.score === null || Number.isNaN(Number(s.score)) ? null : Math.min(q.points, Math.max(0, Number(s.score)));

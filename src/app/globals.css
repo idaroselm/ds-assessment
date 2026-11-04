@@ -174,3 +174,15 @@ table.data a { color: var(--text); text-decoration: none; }
   .grid-form { grid-template-columns: 1fr; }
   .stats { grid-template-columns: repeat(2, 1fr); }
 }
+
+/* ───────── Roles ───────── */
+.roles { border: 0; padding: 0; margin: 12px 0 20px; display: flex; flex-direction: column; gap: 10px; }
+.role { display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); cursor: pointer; }
+.role.checked { border-color: var(--accent); background: var(--accent-soft); }
+.role input { width: auto; margin-top: 5px; }
+.role > span { display: flex; flex-direction: column; gap: 2px; }
+.role-summary { font-size: 0.92rem; }
+.qnav-section { margin: 14px 10px 4px; font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+.qnav li:first-child .qnav-section { margin-top: 4px; }
+.review-section { margin: 28px 0 0; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+.md ul ul, .md ol ul { margin: 4px 0; }
