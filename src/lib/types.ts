@@ -44,14 +44,28 @@ export type DatasetQuestion = Base & {
   rubric: RubricItem[];
 };
 
-export type Question = McqQuestion | PythonQuestion | SqlQuestion | DatasetQuestion;
+/** Open-ended written answer (e.g. product sense), scored by evaluators against the rubric. */
+export type WrittenQuestion = Base & {
+  type: "written";
+  /** Suggested length shown under the box, e.g. "150–300 words". */
+  lengthHint: string;
+  rubric: RubricItem[];
+};
+
+export type Question = McqQuestion | PythonQuestion | SqlQuestion | DatasetQuestion | WrittenQuestion;
+
+/** A position in the test with interchangeable versions; each candidate gets one, drawn at random. */
+export type Slot = { slot: string; variants: Question[] };
+
+/** A position in the test: either a fixed question or a randomized slot. */
+export type Entry = Question | Slot;
 
 export type Track = {
   id: string;
   name: string;
   /** One-line description shown on the role picker. */
   summary: string;
-  questions: Question[];
+  questions: Entry[];
 };
 
 export type Assessment = {
@@ -60,7 +74,7 @@ export type Assessment = {
   defaultTimeLimitMinutes: number;
   instructions: string[];
   /** Questions every candidate answers, before their role track. */
-  core: Question[];
+  core: Entry[];
   tracks: Track[];
 };
 
@@ -69,7 +83,8 @@ export type PublicQuestion =
   | (Omit<McqQuestion, "correct" | "explanation" | "reference"> & { multiple: boolean })
   | Omit<PythonQuestion, "rubric" | "reference">
   | Omit<SqlQuestion, "rubric" | "reference">
-  | Omit<DatasetQuestion, "rubric" | "reference">;
+  | Omit<DatasetQuestion, "rubric" | "reference">
+  | Omit<WrittenQuestion, "rubric" | "reference">;
 
 export type Answer = {
   choice?: number[];
@@ -93,7 +108,11 @@ export type Candidate = {
   started_at: string | null;
   submitted_at: string | null;
   answers: Answers;
-  meta: { role?: string; tabSwitches?: number; autoSubmitted?: boolean; lastSavedAt?: string };
+  meta: {
+    role?: string;
+    /** The exact questions drawn for this candidate, in order (set when they start). */
+    questionIds?: string[];
+    tabSwitches?: number; autoSubmitted?: boolean; lastSavedAt?: string };
   scores: Record<string, QuestionScore>;
   overall_feedback: string | null;
   scored_by: string | null;

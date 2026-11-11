@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { requireAdmin } from "@/lib/auth";
 import { LocalTime } from "@/components/LocalTime";
 import { db } from "@/lib/store";
-import { ASSESSMENT, questionsFor, roleLabel } from "@/lib/assessment";
+import { ASSESSMENT, questionsForCandidate, roleLabel } from "@/lib/assessment";
 import { finalizeIfTimedOut } from "@/lib/attempt";
 import { status, STATUS_LABEL } from "@/lib/timing";
 import { ReviewPanel } from "@/components/ReviewPanel";
@@ -40,7 +40,7 @@ export default async function ReviewPage({ params }: { params: Promise<{ id: str
       )}
       <ReviewPanel
         candidateId={c.id}
-        questions={questionsFor(c.meta.role)}
+        questions={questionsForCandidate(c)}
         coreCount={ASSESSMENT.core.length}
         roleName={roleLabel(c.meta.role, !!c.started_at)}
         answers={c.answers}

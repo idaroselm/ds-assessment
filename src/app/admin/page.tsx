@@ -2,7 +2,7 @@ import Link from "next/link";
 import { requireAdmin } from "@/lib/auth";
 import { LocalTime } from "@/components/LocalTime";
 import { db } from "@/lib/store";
-import { ASSESSMENT, questionsFor, roleLabel } from "@/lib/assessment";
+import { ASSESSMENT, questionsForCandidate, roleLabel } from "@/lib/assessment";
 import { status, STATUS_LABEL } from "@/lib/timing";
 import { totals } from "@/lib/scoring";
 import { baseUrl } from "@/lib/baseUrl";
@@ -57,7 +57,7 @@ export default async function AdminHome() {
               <tbody>
                 {rows.map((c) => {
                   const s = status(c);
-                  const t = totals(questionsFor(c.meta.role), c);
+                  const t = totals(questionsForCandidate(c), c);
                   return (
                     <tr key={c.id}>
                       <td>

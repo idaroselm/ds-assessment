@@ -2,7 +2,8 @@
 import { db } from "@/lib/store";
 import { finalize, finalizeIfTimedOut, sanitizeAnswers, withinWindow } from "@/lib/attempt";
 import { revalidatePath } from "next/cache";
-import { trackFor } from "@/lib/assessment";
+import { drawQuestionIds, trackFor } from "@/lib/assessment";
+import { randomInt } from "crypto";
 
 type Result = { ok: true; savedAt: string } | { ok: false; reason: "not_found" | "closed" | "error"; message?: string };
 
@@ -18,8 +19,9 @@ export async function startAttempt(token: string, role: string): Promise<Result>
   if (Date.now() > new Date(c.expires_at).getTime()) return { ok: false, reason: "closed" };
   if (!trackFor(role)) return { ok: false, reason: "error", message: "Please choose a role." };
   const now = new Date().toISOString();
-  // The role is locked in together with the start time.
-  await db().update(c.id, { started_at: now, meta: { ...c.meta, role } });
+  // Lock in the role and draw this candidate's questions (one version per slot) with the start time.
+  const questionIds = drawQuestionIds(role, (n) => randomInt(n));
+  await db().update(c.id, { started_at: now, meta: { ...c.meta, role, questionIds } });
   revalidatePath(`/t/${token}`);
   return { ok: true, savedAt: now };
 }

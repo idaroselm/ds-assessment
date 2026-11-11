@@ -1,4 +1,6 @@
-import type { Assessment, PublicQuestion, Question, Track } from "./types";
+import type { Assessment, Candidate, Entry, PublicQuestion, Question, Slot, Track } from "./types";
+import { VARIANTS } from "./variants";
+import { APPLIED_VARIANTS } from "./variants-applied";
 
 /**
  * The assessment content. Edit this file to change questions, points, rubrics and roles.
@@ -70,10 +72,38 @@ const CORE: Question[] = [
     explanation: "Move the condition into the ON clause to keep unmatched customers.",
   },
   {
+    id: "mcq-bayes",
+    type: "mcq",
+    title: "Probability: a positive test result",
+    points: 5,
+    prompt:
+      "1% of students have a condition. A screening test detects it 90% of the time when it's present, and gives a false positive 5% of the time when it isn't. A randomly chosen student tests positive. What is the probability they actually have the condition?",
+    options: ["About 90%", "About 50%", "About 15%", "About 5%"],
+    correct: [2],
+    explanation:
+      "Bayes: P(C|+) = 0.9×0.01 / (0.9×0.01 + 0.05×0.99) = 0.009 / 0.0585 ≈ 15%. The low base rate means most positives are false positives.",
+  },
+  {
+    id: "py-mcq-tuple",
+    type: "mcq",
+    title: "Choosing a Python data structure",
+    points: 5,
+    prompt:
+      "You want a dictionary that maps (latitude, longitude) pairs to campus building names, e.g. `buildings[KEY] = \"Library\"`. Which type can you use for KEY?",
+    options: [
+      "A list, like [36.14, -86.80]",
+      "A tuple, like (36.14, -86.80)",
+      "Either a list or a tuple",
+      "Neither. Dictionary keys must be strings.",
+    ],
+    correct: [1],
+    explanation: "Dictionary keys must be hashable. Tuples are immutable and hashable; lists are mutable and raise TypeError: unhashable type: 'list'.",
+  },
+  {
     id: "sql-regions",
     type: "sql",
     title: "Regional revenue report",
-    points: 25,
+    points: 15,
     prompt: `Write one SQLite query that returns, **for every region that has at least one customer**:
 
 | column | meaning |
@@ -103,11 +133,11 @@ INSERT INTO orders VALUES
 SELECT * FROM orders LIMIT 5;
 `,
     rubric: [
-      { criterion: "All 4 regions present incl. LATAM with 0 (LEFT JOIN / filter in ON, not WHERE)", points: 7 },
-      { criterion: "Refunded and non-2025 orders excluded correctly", points: 6 },
-      { criterion: "n_buyers_2025 uses COUNT(DISTINCT …) (Ada has 2 orders)", points: 5 },
-      { criterion: "revenue_2025 is 0 not NULL (COALESCE); correct ordering", points: 4 },
-      { criterion: "Readable query", points: 3 },
+      { criterion: "All 4 regions present incl. LATAM with 0 (LEFT JOIN / filter in ON, not WHERE)", points: 5 },
+      { criterion: "Refunded and non-2025 orders excluded correctly", points: 4 },
+      { criterion: "n_buyers_2025 uses COUNT(DISTINCT …) (Ada has 2 orders)", points: 3 },
+      { criterion: "revenue_2025 is 0 not NULL (COALESCE); correct ordering", points: 2 },
+      { criterion: "Readable query", points: 1 },
     ],
     reference: `Expected output:
 APAC  | 2 | 2 | 530.0
@@ -133,7 +163,7 @@ ORDER BY revenue_2025 DESC, c.region;`,
 const ANALYST: Track = {
   id: "analyst",
   name: "Data Analyst / Analytics & BI",
-  summary: "Experimentation, metric design, SQL reporting with window functions, and turning data into a stakeholder briefing.",
+  summary: "Experimentation, product sense and metric design, SQL reporting with window functions, and a stakeholder briefing.",
   questions: [
     {
       id: "da-mcq-peeking",
@@ -186,7 +216,7 @@ const ANALYST: Track = {
       id: "da-sql-monthly",
       type: "sql",
       title: "Monthly revenue with growth",
-      points: 20,
+      points: 15,
       prompt: `Write one SQLite query that returns one row per month of **2025** that has paid orders:
 
 | column | meaning |
@@ -209,11 +239,11 @@ INSERT INTO orders VALUES
       starter: `SELECT * FROM orders ORDER BY order_date LIMIT 5;
 `,
       rubric: [
-        { criterion: "Month bucketing + filters (paid only, 2025 only: Dec-2024 and refunds excluded)", points: 5 },
-        { criterion: "revenue and active_customers correct (COUNT DISTINCT; customer 104 ordered twice in Feb)", points: 5 },
-        { criterion: "MoM growth via LAG (or self-join), correct formula, NULL for January", points: 6 },
-        { criterion: "Rounding, column names, ordering", points: 2 },
-        { criterion: "Readable query (CTE, clear aliases)", points: 2 },
+        { criterion: "Month bucketing + filters (paid only, 2025 only: Dec-2024 and refunds excluded)", points: 4 },
+        { criterion: "revenue and active_customers correct (COUNT DISTINCT; customer 104 ordered twice in Feb)", points: 4 },
+        { criterion: "MoM growth via LAG (or self-join), correct formula, NULL for January", points: 5 },
+        { criterion: "Rounding, column names, ordering", points: 1 },
+        { criterion: "Readable query (CTE, clear aliases)", points: 1 },
       ],
       reference: `Expected output:
 2025-01 | 200.0 | 2 | 100.0 | NULL
@@ -237,10 +267,36 @@ SELECT month, revenue, active_customers,
 FROM monthly ORDER BY month;`,
     },
     {
+      id: "da-product-metric",
+      type: "written",
+      title: "Product sense: measuring a new feature",
+      points: 10,
+      lengthHint: "150–300 words",
+      prompt: `The campus events app just launched a **"Save event"** button, so students can bookmark events they're interested in. The product manager asks you: *how will we know whether this feature is a success?*
+
+In your answer:
+
+1. Define **one primary success metric** precisely: what's counted, over what population, and over what time window.
+2. Name **two guardrail metrics** that would warn you the feature is causing harm somewhere else.
+3. Explain how you'd tell whether the feature *caused* a change, not just coincided with one.
+4. Describe one way your primary metric could look good while the feature is actually failing.`,
+      rubric: [
+        { criterion: "Primary metric is precise (numerator, denominator, window) and tied to the real goal (attendance), not just saves", points: 3 },
+        { criterion: "Two sensible guardrails (e.g. RSVPs/attendance overall, time to find events, app retention, notification opt-outs)", points: 2 },
+        { criterion: "Causal design: A/B test or staged rollout, unit of randomization, duration/novelty, or a credible alternative", points: 3 },
+        { criterion: "A real failure mode for the metric (saves without attendance, novelty spike, cannibalized RSVPs)", points: 2 },
+      ],
+      reference: `Strong answers anchor on the goal behind the feature: more students attending events they care about.
+Good primary metrics: % of weekly active students who attend (check in / RSVP) at least one event they saved, or
+event attendance per active student, over a fixed window (e.g. 28 days). "Number of saves" alone is a vanity metric
+(partial credit at most). Look for: randomize by student, not by event; run long enough to get past the novelty
+spike; watch whether saves replace RSVPs instead of adding to them.`,
+    },
+    {
       id: "da-case-briefing",
       type: "dataset",
       title: "Applied case: churn briefing for leadership",
-      points: 25,
+      points: 20,
       ...DATASET,
       prompt: `The Head of Customer Success wants a **one-page churn briefing** before next week's leadership meeting.
 
@@ -263,10 +319,10 @@ print(df.head())
       writeupPrompt:
         "Briefing (200–350 words, written for a non-technical executive): the headline numbers, the segment to focus on and why, one concrete recommendation with how you'd measure whether it worked, and any data caveats.",
       rubric: [
-        { criterion: "Cleaning: duplicates, plan labels, invalid tenure, fee outlier, missing values handled and noted", points: 6 },
-        { criterion: "KPIs correct: churn rates by segment, revenue at risk computed on clean data", points: 7 },
-        { criterion: "Segment insight backed by numbers (e.g. inactive basic-plan customers), not just one cut", points: 5 },
-        { criterion: "Briefing: clear for executives, actionable recommendation with a success metric, caveats", points: 7 },
+        { criterion: "Cleaning: duplicates, plan labels, invalid tenure, fee outlier, missing values handled and noted", points: 5 },
+        { criterion: "KPIs correct: churn rates by segment, revenue at risk computed on clean data", points: 6 },
+        { criterion: "Segment insight backed by numbers (e.g. inactive basic-plan customers), not just one cut", points: 4 },
+        { criterion: "Briefing: clear for executives, actionable recommendation with a success metric, caveats", points: 5 },
       ],
       reference: `${DATASET_ISSUES}
 Strong answers: bucket days_since_last_login and tenure; show basic-plan + long-inactive customers churn far above
@@ -280,7 +336,7 @@ re-engagement campaign for customers inactive > N days, measured with a holdout 
 const SCIENTIST: Track = {
   id: "scientist",
   name: "Data Scientist / ML",
-  summary: "Modeling pitfalls, evaluation metrics, implementing metrics in Python, and an end-to-end churn modeling case.",
+  summary: "Modeling pitfalls, probability, evaluation metrics in Python, measuring a model's real impact, and a churn modeling case.",
   questions: [
     {
       id: "mcq-leakage",
@@ -327,10 +383,36 @@ const SCIENTIST: Track = {
       correct: [1],
     },
     {
+      id: "ds-mcq-dice",
+      type: "mcq",
+      title: "Probability: conditional dice",
+      points: 5,
+      prompt: "You roll two fair six-sided dice. Given that **at least one** of them shows a 6, what is the probability that **both** show a 6?",
+      options: ["1/6", "1/11", "1/12", "1/36"],
+      correct: [1],
+      explanation:
+        "11 of the 36 equally likely outcomes contain at least one 6, and exactly 1 of those is (6, 6), so the answer is 1/11. 1/6 is the common wrong answer (it conditions on a specific die).",
+    },
+    {
+      id: "ds-mcq-supervised",
+      type: "mcq",
+      title: "Supervised or unsupervised?",
+      points: 5,
+      prompt: "Which of these is an **unsupervised** learning problem?",
+      options: [
+        "Predict whether a student will graduate in 4 years, using past students' records with known outcomes.",
+        "Group students into segments by their course-taking patterns, with no predefined labels.",
+        "Predict a student's GPA from their weekly study hours.",
+        "Classify emails as spam or not, using a set of labeled examples.",
+      ],
+      correct: [1],
+      explanation: "Only (B) has no target label to learn from; it's clustering. The others learn from known outcomes.",
+    },
+    {
       id: "py-metrics",
       type: "python",
       title: "Classification metrics from scratch",
-      points: 15,
+      points: 10,
       prompt: `Implement \`confusion_metrics(y_true, y_pred)\` **without using scikit-learn or numpy**.
 
 - Inputs are equal-length lists of 0/1 labels (1 = positive class).
@@ -360,10 +442,10 @@ assert m["precision"] == 0.0 and m["recall"] == 0.0 and m["f1"] == 0.0, "zero-di
 print("All visible tests passed ✅")
 `,
       rubric: [
-        { criterion: "Correct tp/fp/fn/tn counts", points: 4 },
-        { criterion: "Correct precision, recall, F1 incl. zero-denominator handling", points: 5 },
-        { criterion: "Input validation (length mismatch, non-binary values → ValueError)", points: 3 },
-        { criterion: "Readable, idiomatic code (naming, no needless complexity)", points: 3 },
+        { criterion: "Correct tp/fp/fn/tn counts", points: 3 },
+        { criterion: "Correct precision, recall, F1 incl. zero-denominator handling", points: 3 },
+        { criterion: "Input validation (length mismatch, non-binary values → ValueError)", points: 2 },
+        { criterion: "Readable, idiomatic code (naming, no needless complexity)", points: 2 },
       ],
       reference: `Hidden cases to try (paste into "append extra code" and Run):
 assert confusion_metrics([1,1],[1,1])["f1"] == 1.0
@@ -375,10 +457,31 @@ except ValueError: pass
 print("hidden ok")`,
     },
     {
+      id: "ds-product-impact",
+      type: "written",
+      title: "Product sense: does the model actually help?",
+      points: 10,
+      lengthHint: "150–300 words",
+      prompt: `You built a model that predicts which subscribers will churn next month. Its offline ROC-AUC is 0.80. The retention team plans to email a **20% discount** to every customer the model flags.
+
+1. Is ROC-AUC the right number for choosing which customers to flag? If not, what would you use to set the threshold, and why?
+2. After launch, how would you measure the model's **real business impact**? Be specific about the comparison.
+3. Name two things that could make the impact look **better or worse than it really is**.`,
+      rubric: [
+        { criterion: "Threshold chosen from costs and benefits (discount cost vs. saved revenue), team capacity, or precision@k, not AUC alone", points: 3 },
+        { criterion: "Impact measured against a randomized holdout of flagged customers who get no discount (uplift, not prediction accuracy)", points: 4 },
+        { criterion: "Two real pitfalls (discounts given to customers who'd have stayed anyway, delayed churn, seasonality, feedback loop on future training data)", points: 3 },
+      ],
+      reference: `Key insight: the business question is uplift ("does the discount change the outcome?"), not "can we predict churn?".
+A model with great AUC can still lose money if it mostly flags customers who would churn anyway (or stay anyway).
+Look for: holdout/control among flagged customers; net revenue (saved fees minus discount cost) as the success
+metric; awareness that training on post-launch data is contaminated by the intervention.`,
+    },
+    {
       id: "case-churn",
       type: "dataset",
       title: "Applied case: modeling subscription churn",
-      points: 30,
+      points: 15,
       ...DATASET,
       prompt: `You've joined the analytics team of a B2B software company. Leadership wants to know **what drives customer churn and which customers to target**.
 
@@ -402,11 +505,11 @@ print(df.dtypes)
       writeupPrompt:
         "Write-up (200–350 words): (1) the data issues you found and how you handled them, (2) the strongest churn drivers and your evidence, (3) your model, how you evaluated it against a baseline, and why you chose that metric, (4) one concrete recommendation for the business and its caveats.",
       rubric: [
-        { criterion: "Data quality: finds and handles duplicates, missing values, bad plan labels, negative tenure, fee outlier", points: 7 },
-        { criterion: "Exploration: quantifies churn by plan, inactivity and tickets with sensible comparisons", points: 6 },
-        { criterion: "Modeling: holdout/CV, no leakage, baseline comparison, metric suited to a ~27% positive rate", points: 8 },
-        { criterion: "Communication: clear, accurate write-up with an actionable, caveated recommendation", points: 6 },
-        { criterion: "Code quality and reproducibility", points: 3 },
+        { criterion: "Data quality: finds and handles duplicates, missing values, bad plan labels, negative tenure, fee outlier", points: 4 },
+        { criterion: "Exploration: quantifies churn by plan, inactivity and tickets with sensible comparisons", points: 3 },
+        { criterion: "Modeling: holdout/CV, no leakage, baseline comparison, metric suited to a ~27% positive rate", points: 5 },
+        { criterion: "Communication: clear, accurate write-up with an actionable, caveated recommendation", points: 2 },
+        { criterion: "Code quality and reproducibility", points: 1 },
       ],
       reference: `${DATASET_ISSUES}
 A logistic regression typically reaches ROC-AUC ≈ 0.75–0.80. Watch for candidates who claim region matters
@@ -588,7 +691,7 @@ export const ASSESSMENT: Assessment = {
   title: "Data Science Technical Assessment",
   description:
     "A shared core section on statistics and SQL, followed by questions tailored to the role you're applying for.",
-  defaultTimeLimitMinutes: 120,
+  defaultTimeLimitMinutes: 150,
   instructions: [
     "Pick the role you're applying for below. Your questions depend on it, and you can't change it after you start.",
     "Your answers save automatically as you work. If you close the tab you can come back with the same link, but the timer keeps running.",
@@ -596,9 +699,30 @@ export const ASSESSMENT: Assessment = {
     "You may use official documentation (pandas, scikit-learn, Python, SQL). Please don't use AI assistants or get help from other people.",
     "When the timer reaches zero, your answers are submitted automatically.",
   ],
-  core: CORE,
-  tracks: [ANALYST, SCIENTIST, ENGINEER],
+  core: slotted(CORE as Question[]),
+  tracks: [ANALYST, SCIENTIST, ENGINEER].map((t) => ({ ...t, questions: slotted(t.questions as Question[]) })),
 };
+
+/** Turn each question that has versions in variants.ts into a slot: [original, ...variants]. */
+function slotted(questions: Question[]): Entry[] {
+  return questions.map((q) => {
+    const more = [...(VARIANTS[q.id] ?? []), ...(APPLIED_VARIANTS[q.id] ?? [])];
+    return more.length ? { slot: q.id, variants: [q, ...more] } : q;
+  });
+}
+
+export function isSlot(e: Entry): e is Slot {
+  return "variants" in e;
+}
+
+export function variantsOf(e: Entry): Question[] {
+  return isSlot(e) ? e.variants : [e];
+}
+
+/** One representative question per position (the original). Used for summaries and legacy candidates. */
+export function firstVariants(entries: Entry[]): Question[] {
+  return entries.map((e) => variantsOf(e)[0]);
+}
 
 /** Track used for candidates who started before roles existed. */
 const LEGACY_TRACK = "scientist";
@@ -614,15 +738,34 @@ export function roleLabel(roleId: string | null | undefined, started: boolean): 
   return started ? `${trackFor(LEGACY_TRACK)!.name} (started before role selection)` : "Not chosen yet";
 }
 
-/** The ordered question list for a role: core first, then the role's track. */
-export function questionsFor(roleId: string | null | undefined): Question[] {
+/** The positions in a role's test: core first, then the role's track. */
+export function entriesFor(roleId: string | null | undefined): Entry[] {
   const track = trackFor(roleId) ?? trackFor(LEGACY_TRACK)!;
   return [...ASSESSMENT.core, ...track.questions];
 }
 
-/** Every question across core and all tracks (for exports and lookups). */
+/** Draw one question per position for a role. `pick(n)` returns a random integer in [0, n). */
+export function drawQuestionIds(roleId: string, pick: (n: number) => number): string[] {
+  return entriesFor(roleId).map((e) => {
+    const v = variantsOf(e);
+    return v[pick(v.length)].id;
+  });
+}
+
+/**
+ * The exact questions a candidate answers, in order: their saved draw, or (for candidates who
+ * started before the question bank existed) the original version of each position.
+ */
+export function questionsForCandidate(c: Candidate): Question[] {
+  const ids = c.meta.questionIds;
+  if (!ids?.length) return firstVariants(entriesFor(c.meta.role));
+  const byId = new Map(allQuestions().map((q) => [q.id, q]));
+  return ids.map((id) => byId.get(id)).filter((q): q is Question => !!q);
+}
+
+/** Every question in the bank: core and all tracks, every version. */
 export function allQuestions(): Question[] {
-  return [...ASSESSMENT.core, ...ASSESSMENT.tracks.flatMap((t) => t.questions)];
+  return [...ASSESSMENT.core, ...ASSESSMENT.tracks.flatMap((t) => t.questions)].flatMap(variantsOf);
 }
 
 export function maxPoints(questions: Question[]) {

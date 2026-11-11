@@ -84,7 +84,7 @@ export function ReviewPanel(p: Props) {
               </ul>
             )}
 
-            {q.type !== "mcq" && (
+            {(q.type === "python" || q.type === "sql" || q.type === "dataset") && (
               <>
                 <p className="label">Candidate code (output shown is from their last run; click Run to re-execute)</p>
                 <CodeCell
@@ -100,9 +100,9 @@ export function ReviewPanel(p: Props) {
               </>
             )}
 
-            {q.type === "dataset" && (
+            {(q.type === "dataset" || q.type === "written") && (
               <>
-                <p className="label">Write-up ({(a.writeup ?? "").trim().split(/\s+/).filter(Boolean).length} words)</p>
+                <p className="label">{q.type === "written" ? "Answer" : "Write-up"} ({(a.writeup ?? "").trim().split(/\s+/).filter(Boolean).length} words)</p>
                 <blockquote className="writeup-view">{a.writeup?.trim() || <span className="muted">No write-up submitted</span>}</blockquote>
               </>
             )}

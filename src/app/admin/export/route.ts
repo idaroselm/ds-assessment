@@ -1,6 +1,6 @@
 import { isAdmin } from "@/lib/auth";
 import { db } from "@/lib/store";
-import { allQuestions, questionsFor, roleLabel } from "@/lib/assessment";
+import { ASSESSMENT, entriesFor, questionsForCandidate, roleLabel } from "@/lib/assessment";
 import { status } from "@/lib/timing";
 import { totals } from "@/lib/scoring";
 
@@ -16,18 +16,26 @@ function csvCell(v: unknown) {
 export async function GET() {
   if (!(await isAdmin())) return new Response("Unauthorized", { status: 401 });
   const rows = await db().list();
-  // One column per question across all roles; blank where a question isn't in the candidate's track.
-  const qs = allQuestions();
+  // Questions are drawn per candidate, so columns are by position (q1 = first question they saw),
+  // with the id of the version they got. Use the role column to read positions consistently.
+  const nPositions = Math.max(0, ...ASSESSMENT.tracks.map((t) => entriesFor(t.id).length));
+  const pos = Array.from({ length: nPositions }, (_, i) => i + 1);
   const header = [
     "name", "email", "role", "status", "started_at", "submitted_at", "auto_submitted", "tab_switches",
-    "total", "max", ...qs.map((q) => `${q.id}_score`), ...qs.map((q) => `${q.id}_feedback`),
+    "total", "max", ...pos.flatMap((i) => [`q${i}_id`, `q${i}_score`, `q${i}_feedback`]),
     "overall_feedback", "scored_by", "scored_at",
   ];
   const lines = rows.map((c) => {
-    const t = totals(questionsFor(c.meta.role), c);
+    const qs = questionsForCandidate(c);
+    const t = totals(qs, c);
     return [
-      c.name, c.email, c.started_at || c.meta.role ? roleLabel(c.meta.role, !!c.started_at) : "", status(c), c.started_at, c.submitted_at, c.meta.autoSubmitted ?? false, c.meta.tabSwitches ?? 0,
-      t.total, t.max, ...qs.map((q) => c.scores[q.id]?.score ?? ""), ...qs.map((q) => c.scores[q.id]?.comment ?? ""),
+      c.name, c.email, c.started_at || c.meta.role ? roleLabel(c.meta.role, !!c.started_at) : "", status(c),
+      c.started_at, c.submitted_at, c.meta.autoSubmitted ?? false, c.meta.tabSwitches ?? 0,
+      t.total, t.max,
+      ...pos.flatMap((i) => {
+        const q = c.started_at ? qs[i - 1] : undefined;
+        return q ? [q.id, c.scores[q.id]?.score ?? "", c.scores[q.id]?.comment ?? ""] : ["", "", ""];
+      }),
       c.overall_feedback, c.scored_by, c.scored_at,
     ].map(csvCell).join(",");
   });

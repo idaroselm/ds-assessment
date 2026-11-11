@@ -28,6 +28,7 @@ const SAVE_DEBOUNCE_MS = 1200;
 function isAnswered(q: PublicQuestion, a: Answer | undefined) {
   if (!a) return false;
   if (q.type === "mcq") return (a.choice?.length ?? 0) > 0;
+  if (q.type === "written") return !!a.writeup?.trim();
   const codeChanged = !!a.code && a.code.trim() !== q.starter.trim();
   if (q.type === "dataset") return codeChanged || !!a.writeup?.trim();
   return codeChanged;
@@ -46,7 +47,7 @@ export function TestRunner(p: Props) {
   const [answers, setAnswers] = useState<Answers>(() => {
     // Seed code questions with starter code the first time.
     const a: Answers = { ...p.initialAnswers };
-    for (const q of p.questions) if (q.type !== "mcq" && a[q.id]?.code === undefined) a[q.id] = { ...a[q.id], code: q.starter };
+    for (const q of p.questions) if ("starter" in q && a[q.id]?.code === undefined) a[q.id] = { ...a[q.id], code: q.starter };
     return a;
   });
   const [current, setCurrent] = useState(0);
@@ -208,7 +209,7 @@ export function TestRunner(p: Props) {
         <main className="question">
           <p className="eyebrow">
             {current < p.coreCount ? "Core" : p.roleName} · Question {current + 1} of {p.questions.length} · {q.points} pts ·{" "}
-            {{ mcq: "Multiple choice", python: "Python", sql: "SQL", dataset: "Applied analysis" }[q.type]}
+            {{ mcq: "Multiple choice", python: "Python", sql: "SQL", dataset: "Applied analysis", written: "Written response" }[q.type]}
           </p>
           <h2>{q.title}</h2>
           <Markdown text={q.prompt} />
@@ -263,6 +264,20 @@ export function TestRunner(p: Props) {
               onChange={(v) => update(q.id, { code: v })}
               onOutput={(o) => update(q.id, { lastOutput: o })}
             />
+          )}
+
+          {q.type === "written" && (
+            <label className="writeup">
+              <span className="label">Your answer</span>
+              <textarea
+                rows={14}
+                value={a.writeup ?? ""}
+                onChange={(e) => update(q.id, { writeup: e.target.value })}
+              />
+              <span className="muted small">
+                {(a.writeup ?? "").trim().split(/\s+/).filter(Boolean).length} words · suggested length {q.lengthHint}
+              </span>
+            </label>
           )}
 
           {q.type === "dataset" && (

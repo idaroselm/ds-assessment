@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
-import { ASSESSMENT, maxPoints, questionsFor, roleLabel, toPublic } from "@/lib/assessment";
+import { ASSESSMENT, firstVariants, maxPoints, questionsForCandidate, roleLabel, toPublic } from "@/lib/assessment";
 import type { Question } from "@/lib/types";
 import { finalizeIfTimedOut } from "@/lib/attempt";
 import { db } from "@/lib/store";
@@ -46,15 +46,18 @@ export default async function CandidatePage({ params }: { params: Promise<{ toke
         n("mcq") && `${n("mcq")} multiple choice`,
         n("python") && `${n("python")} Python`,
         n("sql") && `${n("sql")} SQL`,
+        n("written") && `${n("written")} written`,
         n("dataset") && `${n("dataset")} applied case`,
       ].filter(Boolean);
       return `${qs.length} questions: ${parts.join(" · ")}`;
     };
+    const corePts = maxPoints(firstVariants(ASSESSMENT.core));
+    const rolePts = maxPoints(firstVariants(ASSESSMENT.tracks[0].questions));
     const roles = ASSESSMENT.tracks.map((t) => ({
       id: t.id,
       name: t.name,
       summary: t.summary,
-      detail: `Role section: ${describe(t.questions)} · ${maxPoints(t.questions)} pts`,
+      detail: `Role section: ${describe(firstVariants(t.questions))} · ${maxPoints(firstVariants(t.questions))} pts`,
     }));
     return (
       <main className="narrow">
@@ -63,10 +66,10 @@ export default async function CandidatePage({ params }: { params: Promise<{ toke
         <p className="lead">Hi {c.name.split(" ")[0]}. {ASSESSMENT.description}</p>
         <div className="facts">
           <div><strong>{c.time_limit_minutes} min</strong><span>time limit once you start</span></div>
-          <div><strong>{maxPoints(questionsFor(ASSESSMENT.tracks[0].id))} points</strong><span>core {maxPoints(ASSESSMENT.core)} + role section {maxPoints(ASSESSMENT.tracks[0].questions)}</span></div>
+          <div><strong>{corePts + rolePts} points</strong><span>core {corePts} + role section {rolePts}</span></div>
           <div><strong><LocalTime iso={c.expires_at} zone /></strong><span>you must start before this time</span></div>
         </div>
-        <p className="muted small">Core section (everyone): {describe(ASSESSMENT.core)}</p>
+        <p className="muted small">Core section (everyone): {describe(firstVariants(ASSESSMENT.core))}</p>
         <h2>Before you begin</h2>
         <ul>{ASSESSMENT.instructions.map((i) => <li key={i}>{i}</li>)}</ul>
         <p className="muted small">Use a laptop or desktop with a recent version of Chrome, Edge, Firefox or Safari.</p>
@@ -75,7 +78,7 @@ export default async function CandidatePage({ params }: { params: Promise<{ toke
     );
   }
 
-  const questions = questionsFor(c.meta.role);
+  const questions = questionsForCandidate(c);
   return (
     <TestRunner
       token={token}

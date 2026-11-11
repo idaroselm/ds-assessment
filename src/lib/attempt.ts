@@ -1,5 +1,5 @@
 import "server-only";
-import { questionsFor } from "./assessment";
+import { questionsForCandidate } from "./assessment";
 import { db } from "./store";
 import { autoScores } from "./scoring";
 import { deadline, GRACE_MS } from "./timing";
@@ -12,16 +12,17 @@ const MAX_OUTPUT = 20_000;
 export function sanitizeAnswers(raw: unknown, c: Candidate): Answers {
   const out: Answers = {};
   if (!raw || typeof raw !== "object") return out;
-  for (const q of questionsFor(c.meta.role)) {
+  for (const q of questionsForCandidate(c)) {
     const a = (raw as Record<string, unknown>)[q.id] as Record<string, unknown> | undefined;
     if (!a || typeof a !== "object") continue;
     const clean: Answers[string] = {};
     if (q.type === "mcq" && Array.isArray(a.choice)) {
       clean.choice = [...new Set(a.choice.filter((n): n is number => Number.isInteger(n) && n >= 0 && n < q.options.length))];
     }
-    if (q.type !== "mcq" && typeof a.code === "string") clean.code = a.code.slice(0, MAX_TEXT);
-    if (q.type !== "mcq" && typeof a.lastOutput === "string") clean.lastOutput = a.lastOutput.slice(0, MAX_OUTPUT);
-    if (q.type === "dataset" && typeof a.writeup === "string") clean.writeup = a.writeup.slice(0, MAX_TEXT);
+    const hasCode = q.type === "python" || q.type === "sql" || q.type === "dataset";
+    if (hasCode && typeof a.code === "string") clean.code = a.code.slice(0, MAX_TEXT);
+    if (hasCode && typeof a.lastOutput === "string") clean.lastOutput = a.lastOutput.slice(0, MAX_OUTPUT);
+    if ((q.type === "dataset" || q.type === "written") && typeof a.writeup === "string") clean.writeup = a.writeup.slice(0, MAX_TEXT);
     out[q.id] = clean;
   }
   return out;
@@ -33,7 +34,7 @@ export async function finalize(c: Candidate, answers: Answers, opts: { auto: boo
   return db().update(c.id, {
     answers,
     submitted_at: submittedAt.toISOString(),
-    scores: { ...autoScores(questionsFor(c.meta.role), answers), ...manualOnly(c) },
+    scores: { ...autoScores(questionsForCandidate(c), answers), ...manualOnly(c) },
     meta: {
       ...c.meta,
       autoSubmitted: opts.auto,
