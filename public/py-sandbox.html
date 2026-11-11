@@ -1,0 +1,78 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Python sandbox</title>
+<!--
+  Runs untrusted Python (candidates' code) for the assessment.
+
+  Isolation, enforced by the browser:
+  - The page is loaded in <iframe sandbox="allow-scripts"> and its response carries
+    CSP "sandbox allow-scripts" (see next.config.ts), so it always has an opaque origin:
+    it can't read the app's cookies, storage or pages, and requests it makes to the app
+    carry no sign-in.
+  - CSP connect-src only allows the Pyodide CDN, so code can't call the app's API or send
+    data anywhere else. Dataset files are passed in by the parent page, not fetched.
+  - Python runs in a Web Worker inside this frame; the parent removes the whole frame to
+    stop a run (Stop button, timeout).
+-->
+</head>
+<body>
+<script type="text/plain" id="worker-src">
+importScripts("https://cdn.jsdelivr.net/pyodide/v0.27.2/full/pyodide.js");
+
+const ready = loadPyodide();
+const written = new Set();
+
+function cleanTraceback(msg) {
+  // Drop Pyodide-internal frames; keep the candidate's own frames ("<exec>") and the error line.
+  const lines = String(msg).split("\n");
+  const firstUser = lines.findIndex((l) => l.includes('File "<exec>"'));
+  if (firstUser < 0) return lines.filter((l) => !l.includes("/lib/python")).join("\n").trim();
+  return ["Traceback (most recent call last):", ...lines.slice(firstUser)].join("\n").trim();
+}
+
+self.onmessage = async (e) => {
+  const { id, code, files } = e.data;
+  const out = [];
+  try {
+    const py = await ready;
+    py.setStdout({ batched: (s) => out.push(s) });
+    py.setStderr({ batched: (s) => out.push(s) });
+    for (const f of files || []) {
+      if (written.has(f.name)) continue;
+      py.FS.writeFile(f.name, new Uint8Array(f.bytes));
+      written.add(f.name);
+    }
+    await py.loadPackagesFromImports(code, { messageCallback: () => {} });
+    const ns = py.globals.get("dict")(); // fresh namespace each run
+    try {
+      await py.runPythonAsync(code, { globals: ns });
+    } finally {
+      ns.destroy();
+    }
+    self.postMessage({ id, ok: true, output: out.join("\n") });
+  } catch (err) {
+    const tb = cleanTraceback(err && err.message ? err.message : err);
+    self.postMessage({ id, ok: false, output: (out.length ? out.join("\n") + "\n" : "") + tb });
+  }
+};
+</script>
+<script>
+  // Relay between the parent page and the Python worker. Only the parent may send runs.
+  try {
+    const src = document.getElementById("worker-src").textContent;
+    const worker = new Worker(URL.createObjectURL(new Blob([src], { type: "text/javascript" })));
+    worker.onmessage = (e) => parent.postMessage({ kind: "result", ...e.data }, "*");
+    worker.onerror = (e) => parent.postMessage({ kind: "fatal", message: String(e.message || e) }, "*");
+    addEventListener("message", (e) => {
+      if (e.source !== parent || !e.data || e.data.kind !== "run") return;
+      worker.postMessage({ id: e.data.id, code: e.data.code, files: e.data.files });
+    });
+    parent.postMessage({ kind: "ready" }, "*");
+  } catch (err) {
+    parent.postMessage({ kind: "fatal", message: String(err && err.message ? err.message : err) }, "*");
+  }
+</script>
+</body>
+</html>

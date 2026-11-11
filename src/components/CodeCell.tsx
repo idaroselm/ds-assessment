@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { runPython, runSql, type RunResult } from "./runners";
+import { runPython, runSql, stopPython, type RunResult } from "./runners";
 
 type Props = {
   language: "python" | "sql";
@@ -61,9 +61,15 @@ export function CodeCell(p: Props) {
             Run tests
           </button>
         )}
-        <button type="button" className="btn small" disabled={running} onClick={() => run(false)}>
-          {running ? "Running…" : "Run"}
-        </button>
+        {running && p.language === "python" ? (
+          <button type="button" className="btn secondary small" onClick={stopPython}>
+            Stop
+          </button>
+        ) : (
+          <button type="button" className="btn small" disabled={running} onClick={() => run(false)}>
+            {running ? "Running…" : "Run"}
+          </button>
+        )}
       </div>
       <textarea
         className="code"
