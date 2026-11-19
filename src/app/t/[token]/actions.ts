@@ -2,7 +2,7 @@
 import { db } from "@/lib/store";
 import { finalize, finalizeIfTimedOut, sanitizeAnswers, withinWindow } from "@/lib/attempt";
 import { revalidatePath } from "next/cache";
-import { drawQuestionIds, trackFor } from "@/lib/assessment";
+import { drawOptionOrders, drawQuestionIds, trackFor } from "@/lib/assessment";
 import { randomInt } from "crypto";
 
 type Result = { ok: true; savedAt: string } | { ok: false; reason: "not_found" | "closed" | "error"; message?: string };
@@ -21,7 +21,8 @@ export async function startAttempt(token: string, role: string): Promise<Result>
   const now = new Date().toISOString();
   // Lock in the role and draw this candidate's questions (one version per slot) with the start time.
   const questionIds = drawQuestionIds(role, (n) => randomInt(n));
-  await db().update(c.id, { started_at: now, meta: { ...c.meta, role, questionIds } });
+  const optionOrders = drawOptionOrders(questionIds, (n) => randomInt(n));
+  await db().update(c.id, { started_at: now, meta: { ...c.meta, role, questionIds, optionOrders } });
   revalidatePath(`/t/${token}`);
   return { ok: true, savedAt: now };
 }

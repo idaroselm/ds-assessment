@@ -217,7 +217,9 @@ export function TestRunner(p: Props) {
           {q.type === "mcq" && (
             <fieldset className="options">
               <legend className="muted small">{q.multiple ? "Select all that apply." : "Select one answer."}</legend>
-              {q.options.map((opt, i) => {
+              {/* Options are shown in this candidate's shuffled order; answers store the original index. */}
+              {q.order.map((i) => {
+                const opt = q.options[i];
                 const multi = q.multiple;
                 const checked = a.choice?.includes(i) ?? false;
                 return (

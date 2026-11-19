@@ -31,10 +31,10 @@ const CORE: Question[] = [
     prompt:
       "An A/B test of a new checkout page reports p = 0.03 for the difference in conversion rate (α = 0.05). Which statement is correct?",
     options: [
-      "There is a 3% probability that the new page is no better than the old one.",
-      "If there were truly no difference, a result at least this extreme would occur about 3% of the time.",
-      "There is a 97% probability that the new page is better.",
-      "The new page increases conversion by 3 percentage points.",
+      "There is a 3% probability that the new page is no better than the old page.",
+      "If there were truly no difference, data this extreme would occur about 3% of the time.",
+      "There is a 97% probability that the new page has a higher conversion rate than the old.",
+      "The new page raised conversion by 3 points, and that lift is statistically reliable.",
     ],
     correct: [1],
     explanation: "A p-value is P(data at least this extreme | H0), not P(H0 | data).",
@@ -47,10 +47,10 @@ const CORE: Question[] = [
     prompt:
       "Hospital A has a higher overall patient survival rate than Hospital B. But within each severity group (mild and severe), Hospital B's survival rate is higher. What is the most likely explanation?",
     options: [
-      "The data must contain an error, because this can't happen.",
-      "Hospital A treats a much larger share of mild cases, so its overall rate is inflated by its case mix (Simpson's paradox).",
-      "Hospital B has a smaller sample, so its subgroup rates are unreliable.",
-      "Overall rates are always more trustworthy than subgroup rates.",
+      "The data must contain an error, since a hospital can't be worse in every group yet better overall.",
+      "Hospital A treats far more mild cases, so its case mix lifts its overall rate (Simpson's paradox).",
+      "Hospital B's subgroups are too small, so its higher subgroup rates are probably just noise.",
+      "Overall rates are the fairer comparison, so Hospital A is genuinely the better hospital.",
     ],
     correct: [1],
     explanation: "Simpson's paradox: a confounder (severity) is unevenly distributed between the groups.",
@@ -63,10 +63,10 @@ const CORE: Question[] = [
     prompt:
       "Query: SELECT c.id, o.amount FROM customers c LEFT JOIN orders o ON o.customer_id = c.id WHERE o.status = 'paid'. What happens to customers who have no orders?",
     options: [
-      "They appear once with amount = NULL.",
-      "They are excluded, because the WHERE filter removes rows where o.status is NULL. The LEFT JOIN effectively becomes an INNER JOIN.",
-      "They appear with amount = 0.",
-      "The query raises an error.",
+      "They appear once each, with amount set to NULL, because a LEFT JOIN keeps every customer.",
+      "They're dropped: o.status is NULL for them, so the WHERE turns it into an inner join.",
+      "They appear once each with amount = 0, since SQL fills missing numeric values with zero.",
+      "The query raises an error, because WHERE can't reference a column from the joined table.",
     ],
     correct: [1],
     explanation: "Move the condition into the ON clause to keep unmatched customers.",
@@ -173,10 +173,10 @@ const ANALYST: Track = {
       prompt:
         "A product manager checks an A/B test dashboard every day and plans to stop the test the first day p < 0.05. What is the main problem?",
       options: [
-        "Nothing. Checking more often just gets the answer sooner.",
-        "Repeatedly testing and stopping at the first significant result inflates the false-positive rate well above 5%.",
-        "Daily checks reduce the statistical power of the test.",
-        "The p-value becomes biased toward the control group.",
+        "Nothing: checking more often just means the team gets a reliable answer sooner.",
+        "Stopping at the first significant day inflates the false-positive rate well above 5%.",
+        "Daily checks lower the test's statistical power, so a real effect becomes harder to see.",
+        "Repeated looks bias the p-value toward the control group, hiding real improvements.",
       ],
       correct: [1],
       explanation: "Optional stopping. Fix with a pre-set sample size or a sequential testing method.",
@@ -189,10 +189,10 @@ const ANALYST: Track = {
       prompt:
         "Revenue per customer is heavily right-skewed: most customers pay $30–80 per month, but a few enterprise accounts pay over $10,000. Leadership asks what a typical customer pays. What should you report?",
       options: [
-        "The mean, because it uses all the data.",
-        "The median, ideally with the mean and the enterprise share noted alongside it.",
-        "The maximum, to highlight the top accounts.",
-        "The mode, because it's robust to outliers.",
+        "The mean, because it uses every customer's data and so gives the most complete picture.",
+        "The median, reported alongside the mean and the share of revenue from enterprise accounts.",
+        "The maximum, so leadership can see how much the top accounts are actually paying.",
+        "The mode, because the most common value is the most robust measure to outliers.",
       ],
       correct: [1],
     },
@@ -204,10 +204,10 @@ const ANALYST: Track = {
       prompt:
         "You need to show executives how the monthly churn rate of 4 subscription plans has trended over the last 18 months, so they can compare plans. Which chart fits best?",
       options: [
-        "One pie chart per month showing each plan's share of churned customers.",
-        "A stacked bar chart of churned customer counts per month.",
-        "A line chart with one line per plan (churn rate on the y-axis, month on the x-axis).",
-        "A 3D bar chart with plan, month and churn rate as the three axes.",
+        "One pie chart per month, showing each plan's share of all churned customers.",
+        "A stacked bar chart of the number of churned customers per month, by plan.",
+        "A line chart with one line per plan, showing each plan's churn rate by month.",
+        "A 3D bar chart with plan, month and churn rate on its three axes.",
       ],
       correct: [2],
       explanation: "Rates (not counts) over time, compared across a few series: lines. Pie and stacked counts hide the rate trend.",
@@ -361,10 +361,10 @@ const SCIENTIST: Track = {
       prompt:
         "A fraud model is evaluated on data where 1% of transactions are fraudulent. It reaches 99% accuracy. What is the most appropriate next step?",
       options: [
-        "Ship it. 99% accuracy is excellent.",
-        "Check precision, recall and the PR curve, because a model that predicts 'not fraud' for every transaction also gets 99%.",
-        "Increase the decision threshold to 0.9 to make the model more confident.",
-        "Switch to R² as the evaluation metric.",
+        "Ship it: 99% accuracy is excellent for a fraud model on real transactions.",
+        "Check precision and recall, since predicting 'not fraud' always also scores 99%.",
+        "Raise the decision threshold to 0.9 so the model is more confident when it flags fraud.",
+        "Switch the evaluation metric to R², which handles rare classes better than accuracy.",
       ],
       correct: [1],
     },
@@ -532,10 +532,10 @@ const ENGINEER: Track = {
       prompt:
         "A daily job loads yesterday's orders into a warehouse table. It fails halfway through and the scheduler retries it. Which design makes the retry safe?",
       options: [
-        "Append the rows again. Duplicates can be removed later in reporting.",
-        "Write the day's data so a rerun replaces it: overwrite that date's partition, or MERGE/upsert on the order's unique key.",
-        "Truncate the table and reload the full history on every run.",
-        "Add a delay before retrying so the database can recover.",
+        "Append the rows again; duplicates can be filtered out later in the reporting layer.",
+        "Make reruns replace the day's data: overwrite its partition or MERGE on the key.",
+        "Truncate the table and reload the entire order history on every single run.",
+        "Add a delay before the retry so the warehouse has time to recover.",
       ],
       correct: [1],
       explanation: "Idempotent loads: a rerun gives the same result. Full reloads also work but don't scale, which is the trap.",
@@ -547,10 +547,10 @@ const ENGINEER: Track = {
       points: 5,
       prompt: "In a star schema for an online store, which of these tables is a **fact** table?",
       options: [
-        "customers (one row per customer, with name, region and signup date)",
-        "products (one row per product, with category and list price)",
-        "order_lines (one row per item sold, with quantity, price paid, and keys to customer, product and date)",
-        "calendar (one row per date, with weekday, month and fiscal quarter)",
+        "customers: one row per customer, with name, region and signup date",
+        "products: one row per product, with category and list price",
+        "order_lines: one row per item sold, with quantity, price and keys",
+        "calendar: one row per date, with weekday, month and fiscal quarter",
       ],
       correct: [2],
     },
@@ -562,10 +562,10 @@ const ENGINEER: Track = {
       prompt:
         "Analysts need revenue by the customer's region **at the time of each order**, even when customers later move. How should the customer dimension handle a region change?",
       options: [
-        "Type 1: overwrite the region with the new value.",
-        "Type 2: add a new row for the customer with valid_from / valid_to dates, and join facts to the version that was current at order time.",
-        "Delete the customer and re-insert them with the new region.",
-        "Store only the current region, and ask analysts to filter by date.",
+        "Type 1: overwrite the region with the new value whenever a customer moves.",
+        "Type 2: add a new row for each change, with valid_from and valid_to dates.",
+        "Delete the customer's row and re-insert it with the new region and a new key.",
+        "Keep only the current region and ask analysts to filter orders by date instead.",
       ],
       correct: [1],
     },
@@ -753,6 +753,26 @@ export function drawQuestionIds(roleId: string, pick: (n: number) => number): st
 }
 
 /**
+ * Shuffle each drawn multiple-choice question's options (Fisher–Yates), so the correct option's
+ * position carries no signal and candidates can't share "the answer is C".
+ */
+export function drawOptionOrders(questionIds: string[], pick: (n: number) => number): Record<string, number[]> {
+  const byId = new Map(allQuestions().map((q) => [q.id, q]));
+  const orders: Record<string, number[]> = {};
+  for (const id of questionIds) {
+    const q = byId.get(id);
+    if (q?.type !== "mcq") continue;
+    const order = q.options.map((_, i) => i);
+    for (let i = order.length - 1; i > 0; i--) {
+      const j = pick(i + 1);
+      [order[i], order[j]] = [order[j], order[i]];
+    }
+    orders[id] = order;
+  }
+  return orders;
+}
+
+/**
  * The exact questions a candidate answers, in order: their saved draw, or (for candidates who
  * started before the question bank existed) the original version of each position.
  */
@@ -773,7 +793,7 @@ export function maxPoints(questions: Question[]) {
 }
 
 /** Strip answer keys, rubrics and evaluator notes before anything is sent to a candidate. */
-export function toPublic(q: Question): PublicQuestion {
+export function toPublic(q: Question, optionOrder?: number[]): PublicQuestion {
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const { correct, explanation, rubric, reference, ...rest } = q as Question & {
     correct?: unknown;
@@ -781,6 +801,10 @@ export function toPublic(q: Question): PublicQuestion {
     rubric?: unknown;
     reference?: unknown;
   };
-  if (q.type === "mcq") return { ...(rest as Omit<typeof q, "correct">), multiple: q.correct.length > 1 } as PublicQuestion;
+  if (q.type === "mcq") {
+    const identity = q.options.map((_, i) => i);
+    const valid = optionOrder?.length === q.options.length && [...optionOrder].sort((a, b) => a - b).every((v, i) => v === i);
+    return { ...(rest as Omit<typeof q, "correct">), multiple: q.correct.length > 1, order: valid ? optionOrder! : identity } as PublicQuestion;
+  }
   return rest as PublicQuestion;
 }

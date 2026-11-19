@@ -80,7 +80,11 @@ export type Assessment = {
 
 /** Question as sent to the candidate's browser: no answer keys or rubrics. */
 export type PublicQuestion =
-  | (Omit<McqQuestion, "correct" | "explanation" | "reference"> & { multiple: boolean })
+  | (Omit<McqQuestion, "correct" | "explanation" | "reference"> & {
+      multiple: boolean;
+      /** Display order of the options, as original option indexes (shuffled per candidate). */
+      order: number[];
+    })
   | Omit<PythonQuestion, "rubric" | "reference">
   | Omit<SqlQuestion, "rubric" | "reference">
   | Omit<DatasetQuestion, "rubric" | "reference">
@@ -112,6 +116,8 @@ export type Candidate = {
     role?: string;
     /** The exact questions drawn for this candidate, in order (set when they start). */
     questionIds?: string[];
+    /** Per-candidate option order for each drawn multiple-choice question: original option indexes in display order. */
+    optionOrders?: Record<string, number[]>;
     tabSwitches?: number; autoSubmitted?: boolean; lastSavedAt?: string };
   scores: Record<string, QuestionScore>;
   overall_feedback: string | null;

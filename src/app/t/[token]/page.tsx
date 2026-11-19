@@ -84,7 +84,7 @@ export default async function CandidatePage({ params }: { params: Promise<{ toke
       token={token}
       title={ASSESSMENT.title}
       candidateName={c.name}
-      questions={questions.map(toPublic)}
+      questions={questions.map((q) => toPublic(q, c.meta.optionOrders?.[q.id]))}
       roleName={roleLabel(c.meta.role, true)}
       coreCount={ASSESSMENT.core.length}
       initialAnswers={c.answers}
