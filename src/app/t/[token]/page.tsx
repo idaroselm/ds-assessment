@@ -24,7 +24,8 @@ export default async function CandidatePage({ params }: { params: Promise<{ toke
     return (
       <main className="narrow">
         <h1>This link has expired</h1>
-        <p>The window for this assessment closed on <LocalTime iso={c.expires_at} zone />. Please contact the person who sent you the link if you think this is a mistake.</p>
+        <p>The last time to start this assessment was <LocalTime iso={c.expires_at} zone />, so it can no longer be started.</p>
+        <p>If you still want to take it, contact the person who sent you the link and ask for a new one.</p>
       </main>
     );
   }
@@ -67,7 +68,11 @@ export default async function CandidatePage({ params }: { params: Promise<{ toke
         <div className="facts">
           <div><strong>{c.time_limit_minutes} min</strong><span>time limit once you start</span></div>
           <div><strong>{corePts + rolePts} points</strong><span>core {corePts} + role section {rolePts}</span></div>
-          <div><strong><LocalTime iso={c.expires_at} zone /></strong><span>you must start before this time</span></div>
+          <div>
+            <span>Start by</span>
+            <strong><LocalTime iso={c.expires_at} zone /></strong>
+            <span>The test ends at this time, so start at least {c.time_limit_minutes} minutes before it to get the full time.</span>
+          </div>
         </div>
         <p className="muted small">Core section (everyone): {describe(firstVariants(ASSESSMENT.core))}</p>
         <section className="rules" aria-labelledby="rules-title">
@@ -77,7 +82,7 @@ export default async function CandidatePage({ params }: { params: Promise<{ toke
         <h2>Before you begin</h2>
         <ul>{ASSESSMENT.instructions.map((i) => <li key={i}>{i}</li>)}</ul>
         <p className="muted small">Use a laptop or desktop with a recent version of Chrome, Edge, Firefox or Safari.</p>
-        <StartButton token={token} minutes={c.time_limit_minutes} roles={roles} />
+        <StartButton token={token} minutes={c.time_limit_minutes} expiresAt={c.expires_at} roles={roles} />
       </main>
     );
   }

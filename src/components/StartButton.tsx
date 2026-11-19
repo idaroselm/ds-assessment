@@ -6,7 +6,7 @@ import { startAttempt } from "@/app/t/[token]/actions";
 export type RoleOption = { id: string; name: string; summary: string; detail: string };
 
 /** Role picker + start button. The chosen role is locked in when the attempt starts. */
-export function StartButton({ token, minutes, roles }: { token: string; minutes: number; roles: RoleOption[] }) {
+export function StartButton({ token, minutes, expiresAt, roles }: { token: string; minutes: number; expiresAt: string; roles: RoleOption[] }) {
   const router = useRouter();
   const [role, setRole] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -43,11 +43,17 @@ export function StartButton({ token, minutes, roles }: { token: string; minutes:
         disabled={busy || !role}
         onClick={async () => {
           if (!chosen) return;
-          if (!confirm(`Start the ${chosen.name} assessment now?\n\nYou'll have ${minutes} minutes, the timer can't be paused, and you can't change roles after starting.`)) return;
+          // The test ends at the start-by time, so starting late means less than the full time.
+          const minutesLeft = Math.floor((new Date(expiresAt).getTime() - Date.now()) / 60_000);
+          const time =
+            minutesLeft < minutes
+              ? `Heads up: the start-by time is in ${minutesLeft} minute${minutesLeft === 1 ? "" : "s"}, and the test ends then, so you'll have ${minutesLeft} minute${minutesLeft === 1 ? "" : "s"} instead of the full ${minutes}.`
+              : `You'll have ${minutes} minutes.`;
+          if (!confirm(`Start the ${chosen.name} assessment now?\n\n${time} The timer can't be paused, and you can't change roles after starting.`)) return;
           setBusy(true);
           const r = await startAttempt(token, chosen.id);
           if (!r.ok) {
-            setErr(r.reason === "closed" ? "This link has expired." : r.message ?? "Something went wrong. Please try again.");
+            setErr(r.reason === "closed" ? "The start-by time has passed, so this assessment can no longer be started. Contact the person who sent you the link for a new one." : r.message ?? "Something went wrong. Please try again.");
             setBusy(false);
             return;
           }

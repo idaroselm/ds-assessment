@@ -27,7 +27,7 @@ export function CreateCandidateForm({ baseUrl, defaultMinutes }: { baseUrl: stri
         <label><span className="label">Name *</span><input name="name" required /></label>
         <label><span className="label">Email</span><input name="email" type="email" /></label>
         <label><span className="label">Time limit (min)</span><input name="minutes" type="number" min={5} max={600} defaultValue={defaultMinutes} /></label>
-        <label><span className="label">Must start by</span><input name="expires" type="datetime-local" defaultValue={defaultExpiry()} required /></label>
+        <label><span className="label">Start by (test ends then)</span><input name="expires" type="datetime-local" defaultValue={defaultExpiry()} required /></label>
         <input type="hidden" name="tzOffset" value={tz} />
         <button className="btn" disabled={pending}>{pending ? "Creating…" : "Create link"}</button>
       </form>
