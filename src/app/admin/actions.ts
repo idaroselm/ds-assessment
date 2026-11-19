@@ -2,15 +2,22 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { checkPassword, endSession, requireAdmin, startSession } from "@/lib/auth";
+import { lockedForMinutes, recordFailure, recordSuccess } from "@/lib/lockout";
 import { db, newCandidate } from "@/lib/store";
 import { ASSESSMENT, questionsForCandidate } from "@/lib/assessment";
 import type { QuestionScore } from "@/lib/types";
 
 export async function login(_: unknown, form: FormData) {
   const pw = String(form.get("password") ?? "");
-  // Small fixed delay to slow down password guessing.
+  // Small fixed delay to slow down password guessing, plus a lockout after repeated failures.
   await new Promise((r) => setTimeout(r, 400));
-  if (!checkPassword(pw)) return { error: "Incorrect password." };
+  const locked = await lockedForMinutes();
+  if (locked) return { error: `Too many incorrect attempts. Try again in ${locked} minute${locked === 1 ? "" : "s"}.` };
+  if (!checkPassword(pw)) {
+    await recordFailure();
+    return { error: "Incorrect password." };
+  }
+  await recordSuccess();
   await startSession();
   redirect("/admin");
 }

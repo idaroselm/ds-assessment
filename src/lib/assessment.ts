@@ -16,10 +16,14 @@ import { APPLIED_VARIANTS } from "./variants-applied";
 
 const DATASET = { datasetUrl: "/datasets/subscriptions.csv", datasetFilename: "subscriptions.csv" };
 
-const DATASET_ISSUES = `Planted data issues: 12 exact duplicate rows; ~40 blank days_since_last_login; ~15 blank region;
-6 rows with tenure_months = -1; 8 inconsistent plan labels ("Pro", "BASIC", "pro "); one monthly_fee = 99999.
-True churn drivers (by construction): days since last login (strongest), support tickets, basic plan,
-short tenure; enterprise and discounts are protective. Region has no real effect. Base churn rate ≈ 27%.`;
+const DATASET_ISSUES = `Each candidate gets their own version of this dataset: same columns and the same kinds of planted
+problems, but different numbers, and the strongest churn driver and the high-risk plan vary. The exact figures for
+THIS candidate are listed above on the review page; judge their numbers against those.
+Planted problem types: exact duplicate rows; blank days_since_last_login and region; tenure_months = -1; inconsistent
+plan labels ("Pro", "BASIC", "pro ", "Enterprise"); one monthly_fee = 99999. Enterprise and discounts are protective,
+region has no real effect, and base churn is ≈ 27% for everyone.
+(Candidates who started before per-candidate datasets used the shared file, where inactivity is the strongest
+driver and basic is the high-risk plan.)`;
 
 // ═══════════════════════════════ CORE (40 pts, all roles) ═══════════════════════════════
 const CORE: Question[] = [
@@ -32,7 +36,7 @@ const CORE: Question[] = [
       "An A/B test of a new checkout page reports p = 0.03 for the difference in conversion rate (α = 0.05). Which statement is correct?",
     options: [
       "There is a 3% probability that the new page is no better than the old page.",
-      "If there were truly no difference, data this extreme would occur about 3% of the time.",
+      "If there were truly no difference, data this extreme would occur 3% of the time.",
       "There is a 97% probability that the new page has a higher conversion rate than the old.",
       "The new page raised conversion by 3 points, and that lift is statistically reliable.",
     ],
@@ -47,9 +51,9 @@ const CORE: Question[] = [
     prompt:
       "Hospital A has a higher overall patient survival rate than Hospital B. But within each severity group (mild and severe), Hospital B's survival rate is higher. What is the most likely explanation?",
     options: [
-      "The data must contain an error, since a hospital can't be worse in every group yet better overall.",
-      "Hospital A treats far more mild cases, so its case mix lifts its overall rate (Simpson's paradox).",
-      "Hospital B's subgroups are too small, so its higher subgroup rates are probably just noise.",
+      "This points to a data error, since a hospital worse in each group should be worse overall.",
+      "A sees far more mild cases, so case mix inflates its overall rate (Simpson's paradox).",
+      "Hospital B's subgroups are small, so its higher subgroup rates are likely to be noise.",
       "Overall rates are the fairer comparison, so Hospital A is genuinely the better hospital.",
     ],
     correct: [1],
@@ -63,10 +67,10 @@ const CORE: Question[] = [
     prompt:
       "Query: SELECT c.id, o.amount FROM customers c LEFT JOIN orders o ON o.customer_id = c.id WHERE o.status = 'paid'. What happens to customers who have no orders?",
     options: [
-      "They appear once each, with amount set to NULL, because a LEFT JOIN keeps every customer.",
-      "They're dropped: o.status is NULL for them, so the WHERE turns it into an inner join.",
+      "They appear once each, with amount set to NULL, because the LEFT JOIN keeps unmatched rows.",
+      "They're dropped: o.status is NULL for them, so the WHERE acts like an inner join.",
       "They appear once each with amount = 0, since SQL fills missing numeric values with zero.",
-      "The query raises an error, because WHERE can't reference a column from the joined table.",
+      "The query raises an error, because WHERE can't reference the right-hand table of a join.",
     ],
     correct: [1],
     explanation: "Move the condition into the ON clause to keep unmatched customers.",
@@ -94,7 +98,7 @@ const CORE: Question[] = [
       "A list, like [36.14, -86.80]",
       "A tuple, like (36.14, -86.80)",
       "Either a list or a tuple",
-      "Neither. Dictionary keys must be strings.",
+      "Neither; dictionary keys must be strings or numbers.",
     ],
     correct: [1],
     explanation: "Dictionary keys must be hashable. Tuples are immutable and hashable; lists are mutable and raise TypeError: unhashable type: 'list'.",
@@ -173,7 +177,7 @@ const ANALYST: Track = {
       prompt:
         "A product manager checks an A/B test dashboard every day and plans to stop the test the first day p < 0.05. What is the main problem?",
       options: [
-        "Nothing: checking more often just means the team gets a reliable answer sooner.",
+        "Daily checks are good practice: the team catches a winning variant as soon as it appears.",
         "Stopping at the first significant day inflates the false-positive rate well above 5%.",
         "Daily checks lower the test's statistical power, so a real effect becomes harder to see.",
         "Repeated looks bias the p-value toward the control group, hiding real improvements.",
@@ -189,7 +193,7 @@ const ANALYST: Track = {
       prompt:
         "Revenue per customer is heavily right-skewed: most customers pay $30–80 per month, but a few enterprise accounts pay over $10,000. Leadership asks what a typical customer pays. What should you report?",
       options: [
-        "The mean, because it uses every customer's data and so gives the most complete picture.",
+        "The mean, because it uses each customer's data and so gives the most complete picture.",
         "The median, reported alongside the mean and the share of revenue from enterprise accounts.",
         "The maximum, so leadership can see how much the top accounts are actually paying.",
         "The mode, because the most common value is the most robust measure to outliers.",
@@ -204,7 +208,7 @@ const ANALYST: Track = {
       prompt:
         "You need to show executives how the monthly churn rate of 4 subscription plans has trended over the last 18 months, so they can compare plans. Which chart fits best?",
       options: [
-        "One pie chart per month, showing each plan's share of all churned customers.",
+        "One pie chart per month, showing each plan's share of the churned customers.",
         "A stacked bar chart of the number of churned customers per month, by plan.",
         "A line chart with one line per plan, showing each plan's churn rate by month.",
         "A 3D bar chart with plan, month and churn rate on its three axes.",
@@ -321,11 +325,11 @@ print(df.head())
       rubric: [
         { criterion: "Cleaning: duplicates, plan labels, invalid tenure, fee outlier, missing values handled and noted", points: 5 },
         { criterion: "KPIs correct: churn rates by segment, revenue at risk computed on clean data", points: 6 },
-        { criterion: "Segment insight backed by numbers (e.g. inactive basic-plan customers), not just one cut", points: 4 },
+        { criterion: "Segment insight backed by numbers (e.g. inactive customers on the high-risk plan), not just one cut", points: 4 },
         { criterion: "Briefing: clear for executives, actionable recommendation with a success metric, caveats", points: 5 },
       ],
       reference: `${DATASET_ISSUES}
-Strong answers: bucket days_since_last_login and tenure; show basic-plan + long-inactive customers churn far above
+Strong answers: bucket days_since_last_login and tenure; show the segment where the high-risk plan meets the strongest driver churns far above
 average; quantify revenue at risk (note the 99999 fee would distort it badly if not handled); recommend e.g. a
 re-engagement campaign for customers inactive > N days, measured with a holdout group. Penalize claims that region matters.`,
     },
@@ -347,7 +351,7 @@ const SCIENTIST: Track = {
       options: [
         "Fitting a StandardScaler on the full dataset before the train/test split.",
         "Using a feature 'days_until_cancellation' to predict whether a customer churns.",
-        "Tuning hyperparameters with cross-validation on the training set only.",
+        "Tuning hyperparameters with cross-validation inside the training set.",
         "Imputing missing values with the median of the training set, then applying that value to the test set.",
       ],
       correct: [0, 1],
@@ -361,7 +365,7 @@ const SCIENTIST: Track = {
       prompt:
         "A fraud model is evaluated on data where 1% of transactions are fraudulent. It reaches 99% accuracy. What is the most appropriate next step?",
       options: [
-        "Ship it: 99% accuracy is excellent for a fraud model on real transactions.",
+        "The model is ready, since 99% accuracy is excellent for fraud detection.",
         "Check precision and recall, since predicting 'not fraud' always also scores 99%.",
         "Raise the decision threshold to 0.9 so the model is more confident when it flags fraud.",
         "Switch the evaluation metric to R², which handles rare classes better than accuracy.",
@@ -378,7 +382,7 @@ const SCIENTIST: Track = {
         "Bias decreases and variance increases.",
         "Bias increases and variance decreases.",
         "Both bias and variance decrease.",
-        "Neither changes; k only affects runtime.",
+        "Neither changes; k mainly affects runtime.",
       ],
       correct: [1],
     },
@@ -534,7 +538,7 @@ const ENGINEER: Track = {
       options: [
         "Append the rows again; duplicates can be filtered out later in the reporting layer.",
         "Make reruns replace the day's data: overwrite its partition or MERGE on the key.",
-        "Truncate the table and reload the entire order history on every single run.",
+        "Truncate the table and reload the full order history on each run.",
         "Add a delay before the retry so the warehouse has time to recover.",
       ],
       correct: [1],
@@ -565,7 +569,7 @@ const ENGINEER: Track = {
         "Type 1: overwrite the region with the new value whenever a customer moves.",
         "Type 2: add a new row for each change, with valid_from and valid_to dates.",
         "Delete the customer's row and re-insert it with the new region and a new key.",
-        "Keep only the current region and ask analysts to filter orders by date instead.",
+        "Keep the current region on the customer and ask analysts to filter orders by date.",
       ],
       correct: [1],
     },
@@ -696,8 +700,14 @@ export const ASSESSMENT: Assessment = {
     "Pick the role you're applying for below. Your questions depend on it, and you can't change it after you start.",
     "Your answers save automatically as you work. If you close the tab you can come back with the same link, but the timer keeps running.",
     "Python and SQL run directly in your browser. You don't need to install anything. The first Python run takes a few seconds to load.",
-    "You may use official documentation (pandas, scikit-learn, Python, SQL). Please don't use AI assistants or get help from other people.",
+    "You may look things up in official documentation (pandas, scikit-learn, Python, SQL).",
     "When the timer reaches zero, your answers are submitted automatically.",
+    "To keep the test fair, we record how long you spend on each question, when you copy or paste text, and when you leave this tab. Evaluators see this alongside your answers.",
+  ],
+  rules: [
+    "AI tools are not permitted. Do not use ChatGPT, Claude, Gemini, Copilot or any other AI assistant, chatbot or AI code-completion tool at any point during this assessment, including on another device.",
+    "Work alone. Do not get help from other people, and do not share the questions or your answers.",
+    "Using AI or outside help will disqualify your submission.",
   ],
   core: slotted(CORE as Question[]),
   tracks: [ANALYST, SCIENTIST, ENGINEER].map((t) => ({ ...t, questions: slotted(t.questions as Question[]) })),

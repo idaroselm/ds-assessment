@@ -70,6 +70,10 @@ export default async function CandidatePage({ params }: { params: Promise<{ toke
           <div><strong><LocalTime iso={c.expires_at} zone /></strong><span>you must start before this time</span></div>
         </div>
         <p className="muted small">Core section (everyone): {describe(firstVariants(ASSESSMENT.core))}</p>
+        <section className="rules" aria-labelledby="rules-title">
+          <h2 id="rules-title">Assessment rules</h2>
+          <ul>{ASSESSMENT.rules.map((r) => <li key={r}>{r}</li>)}</ul>
+        </section>
         <h2>Before you begin</h2>
         <ul>{ASSESSMENT.instructions.map((i) => <li key={i}>{i}</li>)}</ul>
         <p className="muted small">Use a laptop or desktop with a recent version of Chrome, Edge, Firefox or Safari.</p>
@@ -84,11 +88,16 @@ export default async function CandidatePage({ params }: { params: Promise<{ toke
       token={token}
       title={ASSESSMENT.title}
       candidateName={c.name}
-      questions={questions.map((q) => toPublic(q, c.meta.optionOrders?.[q.id]))}
+      questions={questions.map((q) => {
+        const pub = toPublic(q, c.meta.optionOrders?.[q.id]);
+        // Candidates with a dataset seed download their own version of the case data.
+        return pub.type === "dataset" && c.meta.datasetSeed ? { ...pub, datasetUrl: `/t/${token}/data/${pub.datasetFilename}` } : pub;
+      })}
       roleName={roleLabel(c.meta.role, true)}
       coreCount={ASSESSMENT.core.length}
       initialAnswers={c.answers}
       initialTabSwitches={c.meta.tabSwitches ?? 0}
+      initialActivity={c.meta.activity}
       deadlineIso={deadline(c)!.toISOString()}
       serverNowIso={new Date().toISOString()}
     />

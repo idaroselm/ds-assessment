@@ -72,7 +72,7 @@ Open http://localhost:3000/admin and sign in with `ADMIN_PASSWORD`. Without Supa
 
 ## Deploy (Supabase + Vercel, both free tiers)
 
-1. **Create the database.** Create a project at [supabase.com](https://supabase.com). Open **SQL Editor**, paste the contents of [`supabase/schema.sql`](supabase/schema.sql), and run it.
+1. **Create the database.** Create a project at [supabase.com](https://supabase.com). Open **SQL Editor**, paste the contents of [`supabase/schema.sql`](supabase/schema.sql), and run it. Then do the same with [`supabase/002_login_attempts.sql`](supabase/002_login_attempts.sql), which turns on the sign-in lockout (until it's run, the dashboard shows a warning and sign-in works without a lockout).
 2. **Get the keys.** Go to **Project Settings → API** and copy the **Project URL** and the **service_role** key. The service_role key is a secret: it lives only on the server and never goes in browser code.
 3. **Push this folder to GitHub.** It can be its own repo, or part of a bigger one.
 4. **Import the repo in [Vercel](https://vercel.com/new).** If the app sits in a subfolder, set **Root Directory** to `ds-assessment`. Then add these environment variables:
@@ -130,7 +130,14 @@ Each council question's id comes from its text, so the topic links in [`src/lib/
 
 ## Known limitations
 
-- **Integrity:** this is an unproctored, take-home-style test. "Tab switches" counts how many times the candidate left the page. It's a signal worth asking about, not proof of anything. Questions that require explaining reasoning (like the write-up) are the best defense against AI-assisted answers. Consider a short follow-up conversation about a candidate's own submission.
+- **Integrity:** this is an unproctored, take-home-style test. What's in place:
+  - **Clear rules up front:** the welcome page shows an "Assessment rules" box stating that AI tools (ChatGPT, Claude, Gemini, Copilot and similar) are not permitted, that candidates must work alone, and that breaking these rules disqualifies a submission. Edit the wording in `rules` in [`src/lib/assessment.ts`](src/lib/assessment.ts).
+  - **No answer leaks:** candidates' browsers only receive their own drawn questions, without answer keys, rubrics, hidden tests, evaluator notes or dataset facts. Scores are never shown to candidates.
+  - **No guessing shortcuts in multiple choice:** options are balanced for length and wording (no "the longest/hedged answer is right" pattern; the best test-wise strategy we could find scores about 30% vs 25% for random guessing), and option order is shuffled per candidate.
+  - **Less to share:** each candidate draws one of 3+ versions per position, sees options in their own order, and analyzes their **own version of the case dataset** (different numbers, and the strongest churn driver and high-risk plan vary). The review page shows that candidate's true figures, so copied numbers stand out.
+  - **Activity signals:** time on each question, paste events (with size), copies and tab switches are recorded and shown per question; large pastes into code or write-ups are highlighted. Candidates are told this on the welcome page. These are reasons to ask a question, not proof: people paste their own notes, and a determined candidate can use a second device.
+  - **Sign-in lockout:** 5 wrong evaluator passwords from one address lock it for 15 minutes; 30 from anywhere lock sign-in for everyone for 15 minutes. Use a long random `ADMIN_PASSWORD` (the dashboard warns if it's under 16 characters).
+  - The strongest defense against AI-assisted answers is still the format (most points are evaluator-graded reasoning) plus a short follow-up conversation about the candidate's own submission.
 - **One shared evaluator password,** with no per-person accounts. Evaluators type their name in "Scored by." If you need individual logins, Supabase Auth can be added.
 - Python and SQL are loaded from public CDNs (jsdelivr and cdnjs), so candidates need internet access. That's normal for an online test.
 - **Supabase free projects pause after about a week of inactivity.** Un-pause the project before a hiring round, or use a paid plan while links are active.

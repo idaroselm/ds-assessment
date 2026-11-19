@@ -73,6 +73,8 @@ export type Assessment = {
   description: string;
   defaultTimeLimitMinutes: number;
   instructions: string[];
+  /** Rules shown in a highlighted box on the welcome page, above the instructions. */
+  rules: string[];
   /** Questions every candidate answers, before their role track. */
   core: Entry[];
   tracks: Track[];
@@ -118,11 +120,18 @@ export type Candidate = {
     questionIds?: string[];
     /** Per-candidate option order for each drawn multiple-choice question: original option indexes in display order. */
     optionOrders?: Record<string, number[]>;
-    tabSwitches?: number; autoSubmitted?: boolean; lastSavedAt?: string };
+    /** Seed for this candidate's own version of the case dataset (see lib/dataset.ts). */
+    datasetSeed?: number;
+    tabSwitches?: number;
+    /** Time on each question and copy/paste counts, keyed by question id. */
+    activity?: Record<string, QuestionActivity>; autoSubmitted?: boolean; lastSavedAt?: string };
   scores: Record<string, QuestionScore>;
   overall_feedback: string | null;
   scored_by: string | null;
   scored_at: string | null;
 };
+
+/** Per-question activity recorded in the candidate's browser: a signal for evaluators, not proof. */
+export type QuestionActivity = { ms: number; pastes: number; pastedChars: number; copies: number };
 
 export type CandidateStatus = "not_started" | "in_progress" | "submitted" | "expired";

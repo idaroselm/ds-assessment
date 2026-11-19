@@ -95,7 +95,7 @@ export const APPLIED_VARIANTS: Record<string, Question[]> = {
         "Univariate: a histogram of exam scores, to see how the scores are distributed.",
         "Bivariate: a scatter plot of hours against score, plus the correlation.",
         "A pie chart of exam score bands, split by how many hours each student studied.",
-        "Multivariate: a 3D chart combining every numeric column in the dataset at once.",
+        "Multivariate: a 3D chart combining the dataset's numeric columns at once.",
       ],
       correct: [1],
     },
@@ -162,7 +162,7 @@ expected risk because enrollment data is student data; aggregate counts are fine
       prompt: "You use KNN imputation to fill missing values before training a classifier. Which setup leaks information from the test set?",
       options: [
         "Fit the KNN imputer on the full dataset, then split into train and test.",
-        "Split first, fit the imputer on the training set only, then use it to transform both sets.",
+        "Split first, fit the imputer on the training set, then use it to transform both sets.",
         "Put the imputer and the classifier in one scikit-learn Pipeline and cross-validate the pipeline.",
         "Drop rows with missing values instead of imputing.",
       ],
@@ -182,7 +182,7 @@ expected risk because enrollment data is student data; aggregate counts are fine
       options: [
         "Model A is better overall, since a higher RMSE means it fits more of the variation.",
         "Model A makes a few much larger errors, which RMSE penalizes more than MAE.",
-        "One metric was computed wrongly, since RMSE and MAE should always be equal.",
+        "One metric was computed wrongly, since RMSE and MAE should be close for one model.",
         "Model A has lower bias, which shows up as a higher RMSE than MAE.",
       ],
       correct: [1],
@@ -198,7 +198,7 @@ expected risk because enrollment data is student data; aggregate counts are fine
       prompt:
         "A single deep decision tree overfits. You replace it with a random forest: 500 deep trees, each trained on a bootstrap sample and a random subset of features. Why does this usually generalize better?",
       options: [
-        "Averaging many decorrelated trees cuts variance while bias stays about the same.",
+        "Averaging many decorrelated trees cuts variance without adding much bias.",
         "Each tree in the forest is much shallower than the original single tree.",
         "It lowers bias, because bootstrapping makes each individual tree grow deeper.",
         "It removes the need for a validation set, because forests can't overfit.",
@@ -218,7 +218,7 @@ expected risk because enrollment data is student data; aggregate counts are fine
         "You run k-means on customers using `annual_income` (in dollars, 20,000–200,000) and `visits_per_month` (0–30), **without scaling** the features. What will happen?",
       options: [
         "Clusters will be driven almost entirely by income, the larger-scale feature.",
-        "Both features will count equally, since k-means treats every column the same.",
+        "Both features will count equally, since k-means weights the columns equally.",
         "k-means rescales each feature automatically before computing the distances.",
         "Clusters will be driven mostly by visits, because visits vary more often.",
       ],
@@ -244,7 +244,7 @@ expected risk because enrollment data is student data; aggregate counts are fine
       prompt: "You run PCA on 50 standardized features, and the first 5 principal components explain 90% of the variance. Which statement is correct?",
       options: [
         "The 5 components are simply 5 of the original 50 features, chosen for high variance.",
-        "You can describe the data with 5 new features, each mixing all 50, and keep 90% of the variance.",
+        "You can use 5 new features, each mixing all 50, and keep 90% of the variance.",
         "The other 45 original features carry no information and can be deleted from the data.",
         "PCA used the target labels to pick the 5 directions most predictive of the outcome.",
       ],
@@ -259,7 +259,7 @@ expected risk because enrollment data is student data; aggregate counts are fine
         "A logistic regression that predicts churn has a coefficient of 0.69 on `support_tickets` (on the log-odds scale), holding the other features fixed. What does it mean?",
       options: [
         "Each extra ticket raises the probability of churn by 69 percentage points.",
-        "Each extra ticket roughly doubles the odds of churn (e^0.69 ≈ 2).",
+        "Each extra ticket multiplies the odds of churn by e^0.69, which is close to 2.",
         "Customers with support tickets churn with probability 0.69, holding others fixed.",
         "The coefficient proves that support tickets cause customers to churn.",
       ],
@@ -274,10 +274,10 @@ expected risk because enrollment data is student data; aggregate counts are fine
       prompt:
         "You have 5,000 rows of tabular data (20 numeric and categorical columns) and want to predict churn. A teammate wants to start with a deep neural network. What's the most reasonable first approach?",
       options: [
-        "Agree: deep networks outperform classical methods on almost every prediction task.",
+        "Go ahead: deep networks tend to beat classical methods on most prediction tasks.",
         "Start with logistic regression or boosted trees, which are strong on small tabular data.",
         "Use a convolutional neural network, since it's the most powerful architecture available.",
-        "Collect a million more rows first, because no model can learn reliably from 5,000.",
+        "Collect a million more rows first, because no model can learn reliably from 5,000 rows.",
       ],
       correct: [1],
     },
@@ -309,9 +309,9 @@ expected risk because enrollment data is student data; aggregate counts are fine
       points: 5,
       prompt: "A team wants to set up a Hadoop/Spark cluster to analyze about 4 GB of CSV logs per month. What's the best advice?",
       options: [
-        "A cluster is required for any dataset over 1 GB, so Spark is the right call.",
+        "Any dataset over 1 GB needs a cluster, so Spark is the right call.",
         "It fits on one machine (pandas, DuckDB or a warehouse); a cluster adds cost.",
-        "Use Hadoop, because it's open source and therefore free to run at any scale.",
+        "Use Hadoop, because it's open source and therefore cheap to run at scale.",
         "Split the CSV into 1,000 small files so it can be processed as big data.",
       ],
       correct: [1],

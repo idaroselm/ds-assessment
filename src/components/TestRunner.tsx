@@ -1,7 +1,7 @@
 "use client";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import type { Answer, Answers, PublicQuestion } from "@/lib/types";
+import type { Answer, Answers, PublicQuestion, QuestionActivity } from "@/lib/types";
 import { saveAnswers, submitAttempt } from "@/app/t/[token]/actions";
 import { CodeCell } from "./CodeCell";
 import { Markdown } from "./Markdown";
@@ -17,6 +17,7 @@ type Props = {
   roleName: string;
   initialAnswers: Answers;
   initialTabSwitches: number;
+  initialActivity?: Record<string, QuestionActivity>;
   deadlineIso: string;
   serverNowIso: string;
 };
@@ -65,6 +66,10 @@ export function TestRunner(p: Props) {
   answersRef.current = answers;
   const dirty = useRef(false);
   const tabSwitches = useRef(p.initialTabSwitches);
+  // Time on each question and copy/paste counts (evaluators see these next to each answer).
+  const activity = useRef<Record<string, QuestionActivity>>(structuredClone(p.initialActivity ?? {}));
+  const currentId = useRef<string>(p.questions[0]?.id ?? "");
+  const act = (qid: string) => (activity.current[qid] ??= { ms: 0, pastes: 0, pastedChars: 0, copies: 0 });
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const flush = useCallback(async () => {
@@ -72,7 +77,7 @@ export function TestRunner(p: Props) {
     if (!dirty.current) return;
     dirty.current = false;
     setSave({ kind: "saving" });
-    const r = await saveAnswers(p.token, answersRef.current, tabSwitches.current);
+    const r = await saveAnswers(p.token, answersRef.current, tabSwitches.current, activity.current);
     if (r.ok) setSave({ kind: "saved", at: r.savedAt });
     else if (r.reason === "closed") setClosed(true);
     else {
@@ -95,7 +100,7 @@ export function TestRunner(p: Props) {
     async (auto: boolean) => {
       setSubmitting(true);
       if (saveTimer.current) clearTimeout(saveTimer.current);
-      const r = await submitAttempt(p.token, answersRef.current, tabSwitches.current, auto);
+      const r = await submitAttempt(p.token, answersRef.current, tabSwitches.current, auto, activity.current);
       if (!r.ok && r.reason === "error") {
         setSubmitting(false);
         alert("We couldn't submit. Check your connection and try again. Your answers are still saved on this page.");
@@ -109,9 +114,16 @@ export function TestRunner(p: Props) {
 
   // Tick the clock; auto-submit at zero; retry failed saves.
   useEffect(() => {
+    let ticks = 0;
     const id = setInterval(() => {
       const t = Date.now() + skew;
       setNow(t);
+      // Count time on the current question only while the page is visible; save it every 30 s.
+      if (document.visibilityState === "visible" && currentId.current) act(currentId.current).ms += 1000;
+      if (++ticks % 30 === 0) {
+        dirty.current = true;
+        flush();
+      }
       if (t >= deadline && !submitting) {
         clearInterval(id);
         doSubmit(true);
@@ -152,6 +164,7 @@ export function TestRunner(p: Props) {
   }, [closed, router]);
 
   const q = p.questions[current];
+  currentId.current = q.id;
   const a = answers[q.id] ?? {};
   const answeredCount = p.questions.filter((qq) => isAnswered(qq, answers[qq.id])).length;
   const lowTime = remaining < 5 * 60_000;
@@ -206,7 +219,19 @@ export function TestRunner(p: Props) {
           </ol>
         </nav>
 
-        <main className="question">
+        <main
+          className="question"
+          onPasteCapture={(e) => {
+            const a = act(q.id);
+            a.pastes += 1;
+            a.pastedChars += e.clipboardData.getData("text").length;
+            dirty.current = true;
+          }}
+          onCopyCapture={() => {
+            act(q.id).copies += 1;
+            dirty.current = true;
+          }}
+        >
           <p className="eyebrow">
             {current < p.coreCount ? "Core" : p.roleName} · Question {current + 1} of {p.questions.length} · {q.points} pts ·{" "}
             {{ mcq: "Multiple choice", python: "Python", sql: "SQL", dataset: "Applied analysis", written: "Written response" }[q.type]}

@@ -7,6 +7,7 @@ import { ASSESSMENT, questionsForCandidate, roleLabel } from "@/lib/assessment";
 import { finalizeIfTimedOut } from "@/lib/attempt";
 import { status, STATUS_LABEL } from "@/lib/timing";
 import { ReviewPanel } from "@/components/ReviewPanel";
+import { generateDataset } from "@/lib/dataset";
 
 export const dynamic = "force-dynamic";
 
@@ -32,6 +33,10 @@ export default async function ReviewPage({ params }: { params: Promise<{ id: str
             {mins !== null && ` · ${mins} of ${c.time_limit_minutes} min used`}
             {c.meta.autoSubmitted && " · auto-submitted at time limit"}
             {` · left the tab ${c.meta.tabSwitches ?? 0}×`}
+            {c.meta.activity &&
+              ` · pasted ${Object.values(c.meta.activity).reduce((s, a) => s + a.pastes, 0)}× (${Object.values(c.meta.activity)
+                .reduce((s, a) => s + a.pastedChars, 0)
+                .toLocaleString()} characters) · copied ${Object.values(c.meta.activity).reduce((s, a) => s + a.copies, 0)}×`}
           </p>
         </div>
       </header>
@@ -40,10 +45,20 @@ export default async function ReviewPage({ params }: { params: Promise<{ id: str
       )}
       <ReviewPanel
         candidateId={c.id}
-        questions={questionsForCandidate(c)}
+        questions={questionsForCandidate(c).map((q) => {
+          if (q.type !== "dataset" || !c.meta.datasetSeed) return q;
+          // Re-runs use this candidate's own data, and the notes show what their data actually contains.
+          const { facts } = generateDataset(c.meta.datasetSeed);
+          return {
+            ...q,
+            datasetUrl: `/admin/c/${c.id}/data/${q.datasetFilename}`,
+            reference: `THIS CANDIDATE'S DATASET (their own version; numbers differ from other candidates')\n${facts}\n\n${q.reference ?? ""}`,
+          };
+        })}
         coreCount={ASSESSMENT.core.length}
         roleName={roleLabel(c.meta.role, !!c.started_at)}
         answers={c.answers}
+        activity={c.meta.activity}
         scores={c.scores}
         overall={c.overall_feedback ?? ""}
         scoredBy={c.scored_by ?? ""}

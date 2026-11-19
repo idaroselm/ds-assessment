@@ -11,12 +11,17 @@ import type { Candidate } from "./types";
  * otherwise a JSON file in .data/ (local development only).
  * All access is server-side; the browser never talks to the database directly.
  */
+/** Failed sign-in attempts for one key ("ip:<address>" or "global"). */
+export type LoginState = { key: string; failures: number; window_start: string; locked_until: string | null };
+
 interface Store {
   list(): Promise<Candidate[]>;
   getById(id: string): Promise<Candidate | null>;
   getByToken(token: string): Promise<Candidate | null>;
   insert(c: Candidate): Promise<Candidate>;
   update(id: string, patch: Partial<Candidate>): Promise<Candidate>;
+  getLogin(key: string): Promise<LoginState | null>;
+  putLogin(state: LoginState): Promise<void>;
 }
 
 const TABLE = "candidates";
@@ -41,6 +46,12 @@ class SupabaseStore implements Store {
   }
   async update(id: string, patch: Partial<Candidate>) {
     return this.check(await this.db.from(TABLE).update(patch).eq("id", id).select().single()) as Candidate;
+  }
+  async getLogin(key: string) {
+    return this.check(await this.db.from("login_attempts").select("*").eq("key", key).maybeSingle()) as LoginState | null;
+  }
+  async putLogin(state: LoginState) {
+    this.check(await this.db.from("login_attempts").upsert(state));
   }
 }
 
@@ -81,6 +92,23 @@ class FileStore implements Store {
     rows[i] = { ...rows[i], ...patch };
     await this.write(rows);
     return rows[i];
+  }
+  private loginFile = path.join(process.cwd(), ".data", "login.json");
+  private async readLogins(): Promise<Record<string, LoginState>> {
+    try {
+      return JSON.parse(await fs.readFile(this.loginFile, "utf8"));
+    } catch {
+      return {};
+    }
+  }
+  async getLogin(key: string) {
+    return (await this.readLogins())[key] ?? null;
+  }
+  async putLogin(state: LoginState) {
+    const all = await this.readLogins();
+    all[state.key] = state;
+    await fs.mkdir(path.dirname(this.loginFile), { recursive: true });
+    await fs.writeFile(this.loginFile, JSON.stringify(all, null, 2));
   }
 }
 

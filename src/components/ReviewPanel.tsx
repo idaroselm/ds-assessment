@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import type { Answers, Question, QuestionScore } from "@/lib/types";
+import type { Answers, Question, QuestionActivity, QuestionScore } from "@/lib/types";
 import { saveScores } from "@/app/admin/actions";
 import { CodeCell } from "./CodeCell";
 import { Markdown } from "./Markdown";
@@ -11,6 +11,7 @@ type Props = {
   coreCount: number;
   roleName: string;
   answers: Answers;
+  activity?: Record<string, QuestionActivity>;
   scores: Record<string, QuestionScore>;
   overall: string;
   scoredBy: string;
@@ -60,6 +61,7 @@ export function ReviewPanel(p: Props) {
               <h2>{i + 1}. {q.title}</h2>
               <span className="muted">{q.points} pts</span>
             </header>
+            <ActivityLine a={p.activity?.[q.id]} type={q.type} />
             <details>
               <summary>Question prompt</summary>
               <Markdown text={q.prompt} />
@@ -167,5 +169,27 @@ export function ReviewPanel(p: Props) {
         </div>
       </section>
     </div>
+  );
+}
+
+function fmtTime(ms: number) {
+  const m = Math.floor(ms / 60000);
+  const s = Math.floor((ms % 60000) / 1000);
+  return m ? `${m}m ${s}s` : `${s}s`;
+}
+
+/** Time on the question and copy/paste activity: things to ask the candidate about, not proof of anything. */
+function ActivityLine({ a, type }: { a?: QuestionActivity; type: Question["type"] }) {
+  if (!a) return <p className="activity muted small">No activity recorded (started before activity tracking).</p>;
+  const bigPaste = type !== "mcq" && a.pastedChars >= 300;
+  return (
+    <p className={`activity small ${bigPaste ? "flagged" : "muted"}`}>
+      Time on question {fmtTime(a.ms)}
+      {" · "}
+      {a.pastes ? `pasted ${a.pastes}× (${a.pastedChars.toLocaleString()} characters)` : "no pastes"}
+      {" · "}
+      {a.copies ? `copied ${a.copies}×` : "no copies"}
+      {bigPaste && " · large paste: worth asking about"}
+    </p>
   );
 }

@@ -9,12 +9,13 @@ import { baseUrl } from "@/lib/baseUrl";
 import { CreateCandidateForm } from "@/components/CreateCandidateForm";
 import { CopyButton } from "@/components/CopyButton";
 import { logout, revokeLink } from "./actions";
+import { securityWarnings } from "@/lib/lockout";
 
 export const dynamic = "force-dynamic";
 
 export default async function AdminHome() {
   await requireAdmin();
-  const [rows, base] = await Promise.all([db().list(), baseUrl()]);
+  const [rows, base, warnings] = await Promise.all([db().list(), baseUrl(), securityWarnings()]);
   const counts = { not_started: 0, in_progress: 0, submitted: 0, expired: 0 };
   rows.forEach((c) => counts[status(c)]++);
   const toScore = rows.filter((c) => status(c) === "submitted" && !c.scored_at).length;
@@ -33,6 +34,10 @@ export default async function AdminHome() {
           <form action={logout}><button className="btn secondary small">Sign out</button></form>
         </div>
       </header>
+
+      {warnings.map((w) => (
+        <p key={w} className="notice">{w}</p>
+      ))}
 
       <div className="stats">
         <div><strong>{rows.length}</strong><span>candidates</span></div>
