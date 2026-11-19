@@ -105,7 +105,22 @@ All content lives in [`src/lib/assessment.ts`](src/lib/assessment.ts): the `CORE
 - To regenerate the case dataset, edit [`scripts/gen-dataset.mjs`](scripts/gen-dataset.mjs) and run `npm run gen:dataset`. Don't use `NA` as a category code: pandas reads it as missing by default.
 - The candidate's role and drawn questions are stored in the `meta` JSON column (`meta.role`, `meta.questionIds`), so adding roles or versions needs no database change. Candidates who started before roles existed are graded on the Data Scientist / ML track.
 
-## How it works
+## Council interview question bank
+
+The evaluator dashboard has a **Question bank** page (`/admin/bank`, evaluators only) with two tabs:
+
+- **Council interview bank:** the 44 questions and expected answers from the student council's spreadsheet ("MSDS SC - Async Tech Interview Question Bank"). Filter by role, by whether the test covers a question, or by search. Each question links to the test questions that cover its topic. Three experience questions ("tools you've used", "favorite language", "libraries") are marked for live interviews instead.
+- **Assessment questions:** all 74 questions the test can draw, with role, position, version, points, answer key or rubric, and evaluator notes. Each links back to the related council questions.
+
+The spreadsheet is copied into the app as [`src/data/council-bank.json`](src/data/council-bank.json). Nothing reads the Google Sheet live. To refresh the copy after the sheet changes, download it as .xlsx and run:
+
+```bash
+npm run import:bank -- "path/to/MSDS SC - Async Tech Interview Question Bank.xlsx"
+```
+
+Each council question's id comes from its text, so the topic links in [`src/lib/council-links.ts`](src/lib/council-links.ts) survive a re-import. If a question is reworded, update its id there. The page and its data are rendered on the server for signed-in evaluators only, and never reach candidates' browsers.
+
+
 
 - **Stack:** Next.js 15 (App Router, server actions) and a single Postgres table in Supabase (`candidates`, with JSONB answers and scores). Row-level security is on with no policies, so only the server's service-role key can read or write the table.
 - **Candidate links** use 192-bit random tokens. Pages are marked `noindex`.

@@ -126,7 +126,7 @@ textarea.code:focus { outline: none; }
 .admin-top { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; }
 .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 16px 0; }
 .stats strong { font-size: 1.5rem; }
-.grid-form { display: grid; grid-template-columns: 2fr 2fr 1fr 1.6fr auto; gap: 12px; align-items: end; }
+.grid-form { display: grid; grid-template-columns: 2fr 2fr 1fr 1.6fr auto; gap: 12px; align-items: flex-end; }
 .created { margin-top: 14px; padding: 12px 14px; background: var(--good-soft); border-radius: var(--radius); }
 .created p { margin: 0 0 8px; }
 .linkrow { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
@@ -186,3 +186,26 @@ table.data a { color: var(--text); text-decoration: none; }
 .qnav li:first-child .qnav-section { margin-top: 4px; }
 .review-section { margin: 28px 0 0; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
 .md ul ul, .md ol ul { margin: 4px 0; }
+
+/* ───────── Question bank ───────── */
+.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--border); margin: 16px 0; }
+.tabs button { background: none; border: 0; border-bottom: 2px solid transparent; padding: 10px 14px; font: inherit; font-weight: 600; color: var(--muted); cursor: pointer; }
+.tabs button.active { color: var(--text); border-bottom-color: var(--accent); }
+.count { font-size: 0.75rem; font-weight: 600; background: var(--code-bg); border-radius: 99px; padding: 1px 7px; margin-left: 4px; }
+.bank-filters { display: flex; gap: 12px; flex-wrap: wrap; align-items: flex-end; margin-bottom: 8px; }
+.bank-filters label { min-width: 180px; }
+.bank-filters .grow { flex: 1; min-width: 220px; }
+select { font: inherit; color: inherit; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; width: 100%; }
+.bank-list { display: flex; flex-direction: column; gap: 8px; }
+.bank-item { margin: 0; padding: 0; scroll-margin-top: 16px; }
+.bank-item > summary { list-style: none; cursor: pointer; padding: 14px 18px; display: flex; flex-direction: column; gap: 6px; }
+.bank-item > summary::-webkit-details-marker { display: none; }
+.bank-item[open] > summary { border-bottom: 1px solid var(--border); }
+.bank-item > :not(summary) { margin-left: 18px; margin-right: 18px; }
+.bank-item > :last-child { margin-bottom: 16px; }
+.bank-q { font-weight: 600; }
+.bank-meta { display: flex; gap: 4px; flex-wrap: wrap; }
+.bank-answer { white-space: pre-wrap; margin-top: 0; }
+.bank-links { padding-left: 18px; margin-top: 0; }
+.linkish { background: none; border: 0; padding: 0; font: inherit; color: var(--accent); cursor: pointer; text-align: left; text-decoration: underline; }
+.flash { outline: 2px solid var(--accent); outline-offset: 2px; transition: outline-color 1.5s; }

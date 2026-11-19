@@ -28,6 +28,7 @@ export default async function AdminHome() {
           <h1>{ASSESSMENT.title}</h1>
         </div>
         <div className="row">
+          <Link className="btn secondary small" href="/admin/bank">Question bank</Link>
           <a className="btn secondary small" href="/admin/export">Export CSV</a>
           <form action={logout}><button className="btn secondary small">Sign out</button></form>
         </div>

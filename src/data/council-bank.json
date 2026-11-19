@@ -1,0 +1,401 @@
+{
+  "source": "MSDS SC - Async Tech Interview Question Bank.xlsx",
+  "questions": [
+    {
+      "id": "cb-49aebd9d",
+      "type": "Business/Case Studies",
+      "role": "analyst",
+      "roleLabel": "Data Analyst/ Analytics & BI",
+      "year": "",
+      "question": "What are the steps involved in an analytics project?",
+      "expectedAnswer": "Understanding the business problem. Exploring the data and understanding it. Preparing the data for modeling -- outlier detection, feature engineering, addressing missing values, etc. Model selection. Running the model and analyzing the results. Fine-tune model and possibly repeat earlier steps. Validate the model with a new dataset. Implement model and tracks performance results."
+    },
+    {
+      "id": "cb-acfa548b",
+      "type": "Business/Case Studies",
+      "role": "analyst",
+      "roleLabel": "Data Analyst/ Analytics & BI",
+      "year": "",
+      "question": "How can Big Data analytics help increase revenue at a company?",
+      "expectedAnswer": "Effective customer value increase and retention analysis, staffing and operations forecasting for improvements; reduce costs of production, etc."
+    },
+    {
+      "id": "cb-ac38be0f",
+      "type": "Business/Case Studies",
+      "role": "analyst",
+      "roleLabel": "Data Analyst/ Analytics & BI",
+      "year": "",
+      "question": "Can you please explain how you would estimate the number of visitors to the Taj Mahal in November 2019?",
+      "expectedAnswer": "Note: this is more behavioral. What is their thought-process like? Example answer: First, I would gather some data. To start with, I’d like to find out the population of Agra, where the Taj Mahal is located. The next thing I would take a look at is the number of tourists that came to visit the site during that time. This is followed by the average length of their stay that can be further analyzed by considering factors such as age, gender, and income, and the number of vacation days and bank holidays there are in India. I would also go about analyzing any sort of data available from the local tourist offices."
+    },
+    {
+      "id": "cb-53abe412",
+      "type": "Data Engineering/ Big Data",
+      "role": "engineer",
+      "roleLabel": "Data Engineer",
+      "year": "2nd year",
+      "question": "What are some of the design schemas used when data modeling? Provide a brief explanation.",
+      "expectedAnswer": "Star schema and snowflake schema. The star schema is one of the simpler chemas in data warehousing. Its structure resembles a star that consists of fact tables and associated dimensino tables. it is widely used with large data."
+    },
+    {
+      "id": "cb-79d1ed7c",
+      "type": "Data Engineering/ Big Data",
+      "role": "engineer",
+      "roleLabel": "Data Engineer",
+      "year": "2nd year",
+      "question": "Briefly describe the star schema.",
+      "expectedAnswer": "The star schema is one of the simpler chemas in data warehousing. Its structure resembles a star that consists of fact tables and associated dimensino tables. it is widely used with large data."
+    },
+    {
+      "id": "cb-f88a920f",
+      "type": "Data Engineering/ Big Data",
+      "role": "engineer",
+      "roleLabel": "Data Engineer",
+      "year": "2nd year",
+      "question": "Briefly describe the snowflake schema.",
+      "expectedAnswer": "The snowflake schema is an extension of star though with great dimensionality, hence snowflake. Here, data is structured and split into more tables after normalization."
+    },
+    {
+      "id": "cb-7621312e",
+      "type": "Data Engineering/ Big Data",
+      "role": "engineer",
+      "roleLabel": "Data Engineer",
+      "year": "2nd year",
+      "question": "What is Hadoop? Provide a brief explanation.",
+      "expectedAnswer": "Hadoop is an open-source framework used for data storage and manipulation, as well as for running applications on clusters. It grants space and storage for massive amounts of data coupled with processing power to run jobs concurrently."
+    },
+    {
+      "id": "cb-7d6f8f37",
+      "type": "Data Engineering/ Big Data",
+      "role": "engineer",
+      "roleLabel": "Data Engineer",
+      "year": "2nd year",
+      "question": "What is the difference between data and big data? Do you have experience with working with big data?",
+      "expectedAnswer": "While traditional data is based on a centralized database architecture, big data uses a distributed architecture. Computation is distributed among several computers in a network. This makes big data far more scalable than traditional data, in addition to delivering better performance and cost benefits."
+    },
+    {
+      "id": "cb-ca20d06e",
+      "type": "Data Processing/ Wrangling",
+      "role": "scientist",
+      "roleLabel": "Data Scientist/ ML",
+      "year": "1st year",
+      "question": "Can you walk us through your experience with data cleaning and preprocessing?",
+      "expectedAnswer": "Data cleaning and preprocessing are critical components of data science. Discuss the steps one typically take to clean and preprocess data, such as handling missing values and outliers, normalizing data, and transforming data."
+    },
+    {
+      "id": "cb-4dd63aec",
+      "type": "Data Processing/ Wrangling",
+      "role": "scientist",
+      "roleLabel": "Data Scientist/ ML",
+      "year": "1st year",
+      "question": "Can you describe your experience with data visualisation?",
+      "expectedAnswer": "Experience with data visualisation tools such as Matplotlib, Seaborn, ggplot, and Tableau. Provide examples of how you have used data visualisation to gain insights into a dataset and communicate your findings to others."
+    },
+    {
+      "id": "cb-416d8a44",
+      "type": "Data Processing/ Wrangling",
+      "role": "scientist",
+      "roleLabel": "Data Scientist/ ML",
+      "year": "1st year",
+      "question": "Define the term 'data wrangling'.",
+      "expectedAnswer": "Data Wrangling is the process wherein raw data is cleaned, structured, and enriched into a desired usable format for better decision making. It involves discovering, structuring, cleaning, enriching, validating, and analyzing data. This process can turn and map out large amounts of data extracted from various sources into a more useful format. Techniques such as merging, grouping, concatenating, joining, and sorting are used to analyze the data. Thereafter it gets ready to be used with another dataset."
+    },
+    {
+      "id": "cb-0c2c6b6d",
+      "type": "Data Processing/ Wrangling",
+      "role": "scientist",
+      "roleLabel": "Data Scientist/ ML",
+      "year": "1st year",
+      "question": "Which are the technical tools that you have used for analysis and presentation purposes?",
+      "expectedAnswer": "MS SQL Server, MySQL. For working with data stored in relational databases. | MS Excel, Tableau For creating reports and dashboards | Python, R, SPSS For statistical analysis, data | Powerpoint For displaying the final results and important conclusions"
+    },
+    {
+      "id": "cb-403df743",
+      "type": "Deep Learning",
+      "role": "scientist",
+      "roleLabel": "Data Scientist/ ML",
+      "year": "2nd year",
+      "question": "What are the differences between machine learning and deep learning?",
+      "expectedAnswer": "Deep Learning is an advanced version of neural networks to make the machines learn from data. In Deep Learning, the neural networks comprise many hidden layers (which is why it is called ‘deep’ learning) that are connected to each other, and the output of the previous layer is the input of the current layer"
+    },
+    {
+      "id": "cb-598e0f97",
+      "type": "Deep Learning",
+      "role": "scientist",
+      "roleLabel": "Data Scientist/ ML",
+      "year": "2nd year",
+      "question": "What is bias in Data Science?",
+      "expectedAnswer": "Bias is a type of error that occurs in a Data Science model because of using an algorithm that is not strong enough to capture the underlying patterns or trends that exist in the data. In other words, this error occurs when the data is too complicated for the algorithm to understand, so it ends up building a model that makes simple assumptions. This leads to lower accuracy because of underfitting. Algorithms that can lead to high bias are linear regression, logistic regression, etc."
+    },
+    {
+      "id": "cb-774c09a0",
+      "type": "General Programming/ Data Structures",
+      "role": "all",
+      "roleLabel": "All Roles",
+      "year": "1st year",
+      "question": "What's the programming languague that you feel most comfortable using and why?",
+      "expectedAnswer": "You should be familiar with the programming languages commonly used in data science, such as Python, R, and SQL. You should be able to discuss your experience with these languages and any projects you have worked on using them."
+    },
+    {
+      "id": "cb-cd963624",
+      "type": "General Programming/ Data Structures",
+      "role": "scientist",
+      "roleLabel": "Data Scientist/ML",
+      "year": "1st year",
+      "question": "How is a tuple different from a list or dictionary? Why might this be useful?",
+      "expectedAnswer": "It is immutable; when working with sensitive information or primary keys, you may not want anyone to be able to change it (like a SSN or some other identifying feature)"
+    },
+    {
+      "id": "cb-722ff221",
+      "type": "General Programming/ Data Structures",
+      "role": "scientist",
+      "roleLabel": "Data Scientist/ML",
+      "year": "1st year",
+      "question": "Name some libraries you have worked with (python or R) and how they were implemented.",
+      "expectedAnswer": "R - tidyverse, dplyr, readr, stringr, ggplot2 tseries, Prophet. Python - pandas, numpy, matplotlib, seaborn, scikitlearn, TensorFlow, PyTorch. Data cleaning, analysis, visualization, modeling"
+    },
+    {
+      "id": "cb-79c583a9",
+      "type": "General Programming/ Data Structures",
+      "role": "scientist",
+      "roleLabel": "Data Scientist/ML",
+      "year": "2nd year",
+      "question": "How do you subset or filter data in SQL? What are the differences between them?",
+      "expectedAnswer": "You can use the WHERE and HAVING clauses. WHERE — WHERE clause operates on row data. In the WHERE clause, the filter occurs before any groupings are made. Aggregate functions cannot be used. HAVING — The HAVING clause operates on aggregated data. HAVING is used to filter values from a group. Aggregate functions can be used."
+    },
+    {
+      "id": "cb-3e62e6af",
+      "type": "General Programming/ Data Structures",
+      "role": "scientist",
+      "roleLabel": "Data Scientist/ML",
+      "year": "1st year",
+      "question": "What are the different ways to create a Pandas datafame?",
+      "expectedAnswer": "By initializing a list or a dictionary"
+    },
+    {
+      "id": "cb-3b4df4d4",
+      "type": "General Programming/ Data Structures",
+      "role": "all",
+      "roleLabel": "All roles",
+      "year": "1st year",
+      "question": "How is it beneficial to make use of version control?",
+      "expectedAnswer": "Establishes an easy way to compare files, identify differences, and merge if any changes are done. Creates an easy way to track the life cycle of an application build, including every stage in it such as development, production, testing, etc.. Brings about a good way to establish a collaborative work culture. Ensures that every version and variant of code is kept safe and secure."
+    },
+    {
+      "id": "cb-5142c40a",
+      "type": "Machine Learning",
+      "role": "scientist",
+      "roleLabel": "Data Scientist/ML",
+      "year": "2nd year",
+      "question": "What are the differences between supervised and unsupervised learning?",
+      "expectedAnswer": "Uses known and labeled data as input, The most commonly used supervised learning algorithms are decision trees, logistic regression, and support vector machine. Uses unlabeled data as input Unsupervised learning has no feedback mechanism The most commonly used unsupervised learning algorithms are k-means clustering, hierarchical clustering, and apriori algorithm"
+    },
+    {
+      "id": "cb-59336f2e",
+      "type": "Machine Learning",
+      "role": "scientist",
+      "roleLabel": "Data Scientist/ML",
+      "year": "2nd year",
+      "question": "How is logistic regression done?",
+      "expectedAnswer": "Logistic regression measures the relationship between the dependent variable (our label of what we want to predict) and one or more independent variables (our features) by estimating probability using its underlying logistic function (sigmoid)."
+    },
+    {
+      "id": "cb-5518b815",
+      "type": "Machine Learning",
+      "role": "scientist",
+      "roleLabel": "Data Scientist/ML",
+      "year": "2nd year",
+      "question": "How is overfitting different from underfitting?",
+      "expectedAnswer": "Overfitting - The model trains the data well using the training set. The performance drops considerably over the test set. Happens when the model learns the random fluctuations and noise in the training dataset in detail. Underfitting - Here, the model neither trains the data well nor can generalize to new data. Performs poorly both on the train and the test set. This happens when there is lesser data to build an accurate model and when we try to develop a linear model using non-linear data."
+    },
+    {
+      "id": "cb-ec756e2c",
+      "type": "Machine Learning",
+      "role": "scientist",
+      "roleLabel": "Data Scientist/ML",
+      "year": "2nd year",
+      "question": "Explain the KNN imputation method, in brief.",
+      "expectedAnswer": "KNN is the method that requires the selection of several nearest neighbors and a distance metric at the same time. It can predict both discrete and continuous attributes of a dataset. A distance function is used here to find the similarity of two or more attributes, which will help in further analysis."
+    },
+    {
+      "id": "cb-868d32f4",
+      "type": "Machine Learning",
+      "role": "scientist",
+      "roleLabel": "Data Scientist/ML",
+      "year": "2nd year",
+      "question": "What is K-means algorithm?",
+      "expectedAnswer": "K-means algorithm clusters data into different sets based on how close the data points are to each other. The number of clusters is indicated by ‘k’ in the k-means algorithm. It tries to maintain a good amount of separation between each of the clusters. However, since it works in an unsupervised nature, the clusters will not have any sort of labels to work with."
+    },
+    {
+      "id": "cb-cc1cb53a",
+      "type": "Machine Learning",
+      "role": "scientist",
+      "roleLabel": "Data Scientist/ML",
+      "year": "2nd year",
+      "question": "What is dimensionality reduction?",
+      "expectedAnswer": "Dimensionality reduction is the process of converting a dataset with a high number of dimensions (fields) to a dataset with a lower number of dimensions. This is done by dropping some fields or columns from the dataset. However, this is not done haphazardly. In this process, the dimensions or fields are dropped only after making sure that the remaining information will still be enough to succinctly describe similar information."
+    },
+    {
+      "id": "cb-a7a2e363",
+      "type": "Machine Learning",
+      "role": "scientist",
+      "roleLabel": "Data Scientist/ML",
+      "year": "2nd year",
+      "question": "What is the bias-variance tradeoff?",
+      "expectedAnswer": "When building a model using Data Science or Machine Learning, our goal is to build one that has low bias and variance. We know that bias and variance are both errors that occur due to either an overly simplistic model or an overly complicated model. Therefore, when we are building a model, the goal of getting high accuracy is only going to be accomplished if we are aware of the tradeoff between bias and variance. Bias is an error that occurs when a model is too simple to capture the patterns in a dataset. To reduce bias, we need to make our model more complex. Although making the model more complex can lead to reducing bias, and if we make the model too complex, it may end up becoming too rigid, leading to high variance. So, the tradeoff between bias and variance is that if we increase the complexity, the bias reduces and the variance increases, and if we reduce complexity, the bias increases and the variance reduces. Our goal is to find a point at which our model is complex enough to give low bias but not so complex to end up having high variance."
+    },
+    {
+      "id": "cb-a0a2b9d1",
+      "type": "Machine Learning",
+      "role": "scientist",
+      "roleLabel": "Data Scientist/ML",
+      "year": "2nd year",
+      "question": "What is RMSE?",
+      "expectedAnswer": "RMSE stands for the root mean square error. It is a measure of accuracy in regression. RMSE allows us to calculate the magnitude of error produced by a regression model. The way RMSE is calculated is as follows: First, we calculate the errors in the predictions made by the regression model. For this, we calculate the differences between the actual and the predicted values. Then, we square the errors. After this step, we calculate the mean of the squared errors, and finally, we take the square root of the mean of these squared errors. This number is the RMSE, and a model with a lower value of RMSE is considered to produce lower errors, i.e., the model will be more accurate."
+    },
+    {
+      "id": "cb-2a77def9",
+      "type": "Machine Learning",
+      "role": "scientist",
+      "roleLabel": "Data Scientist/ML",
+      "year": "2nd year",
+      "question": "How can we select an appropriate value of k in k-means?",
+      "expectedAnswer": "Selecting the correct value of k is an important aspect of k-means clustering. We can make use of the elbow method to pick the appropriate k value. To do this, we run the k-means algorithm on a range of values, e.g., 1 to 15. For each value of k, we compute an average score. This score is also called inertia or the inter-cluster variance. This is calculated as the sum of squares of the distances of all values in a cluster. As k starts from a low value and goes up to a high value, we start seeing a sharp decrease in the inertia value. After a certain value of k, in the range, the drop in the inertia value becomes quite small. This is the value of k that we need to choose for the k-means clustering algorithm."
+    },
+    {
+      "id": "cb-b8f62eea",
+      "type": "Machine Learning",
+      "role": "scientist",
+      "roleLabel": "Data Scientist/ML",
+      "year": "2nd year",
+      "question": "What is ensemble learning?",
+      "expectedAnswer": "When we are building models using Data Science and Machine Learning, our goal is to get a model that can understand the underlying trends in the training data and can make predictions or classifications with a high level of accuracy. However, sometimes some datasets are very complex, and it is difficult for one model to be able to grasp the underlying trends in these datasets. In such situations, we combine several individual models together to improve performance. This is what is called ensemble learning."
+    },
+    {
+      "id": "cb-b93fd1af",
+      "type": "Statistics and Analysis",
+      "role": "scientist",
+      "roleLabel": "Data Scientist/ML",
+      "year": "1st year",
+      "question": "How do you conduct an analysis when there are missing data figures? What does your process look like?",
+      "expectedAnswer": "Dropping incomplete rows: Simplest of all, it can be used if the amount of missing data is small and seemingly random. Dropping variables: This can be used if the proportion of missing data in a feature is too big and the feature is of little significance to the analysis. In general, it should be avoided, as it usually throws away too much information. Considering “not available” (NA) to be a value: Sometimes missing information is information in itself. Depending on the problem domain, missing values are sometimes non-random: Instead, they’re a byproduct of some underlying pattern. Value imputation: This is the process of estimating the value of a missing field given other information from the sample. There are various viable kinds of imputation. Some examples are mean/mode/median imputation, KNN, regression models, and multiple imputations."
+    },
+    {
+      "id": "cb-9fc544e8",
+      "type": "Statistics and Analysis",
+      "role": "scientist",
+      "roleLabel": "Data Scientist/ML",
+      "year": "1st year",
+      "question": "Explain descriptive, predictive and prescriptive analytics.",
+      "expectedAnswer": "What happened, what could happen, what will happen"
+    },
+    {
+      "id": "cb-92284e24",
+      "type": "Statistics and Analysis",
+      "role": "scientist",
+      "roleLabel": "Data Scientist/ML",
+      "year": "1st year",
+      "question": "Descrive univariate, bivariate and multivariate analaysis",
+      "expectedAnswer": "Univariate analysis is the simplest and easiest form of data analysis where the data being analyzed contains only one variable.  Example - Studying the heights of players in the NBA. Univariate analysis can be described using Central Tendency, Dispersion, Quartiles, Bar charts, Histograms, Pie charts, and Frequency distribution tables. The bivariate analysis involves the analysis of two variables to find causes, relationships, and correlations between the variables.  Example – Analyzing the sale of ice creams based on the temperature outside. The bivariate analysis can be explained using Correlation coefficients, Linear regression, Logistic regression, Scatter plots, and Box plots. The multivariate analysis involves the analysis of three or more variables to understand the relationship of each variable with the other variables.  Example – Analyzing Revenue based on expenditure. Multivariate analysis can be performed using Multiple regression, Factor analysis, Classification & regression trees, Cluster analysis, Principal component analysis, Dual-axis charts, etc."
+    },
+    {
+      "id": "cb-2e397049",
+      "type": "Statistics and Analysis",
+      "role": "scientist",
+      "roleLabel": "Data Scientist/ML",
+      "year": "1st year",
+      "question": "Explain the term Normal Distribution.",
+      "expectedAnswer": "Normal Distribution refers to a continuous probability distribution that is symmetric about the mean. In a graph, normal distribution will appear as a bell curve. The mean, median, and mode are equal. All of them are located in the center of the distribution. 68% of the data falls within one standard deviation of the mean. 95% of the data lies between two standard deviations of the mean. 99.7% of the data lies between three standard deviations of the mean"
+    },
+    {
+      "id": "cb-33a54e98",
+      "type": "Statistics and Analysis",
+      "role": "scientist",
+      "roleLabel": "Data Scientist/ML",
+      "year": "1st year",
+      "question": "What is Time Series Analysis?",
+      "expectedAnswer": "Time Series analysis is a statistical procedure that deals with the ordered sequence of values of a variable at equally spaced time intervals. Time series data are collected at adjacent periods. So, there is a correlation between the observations."
+    },
+    {
+      "id": "cb-3ab165b4",
+      "type": "Statistics and Analysis",
+      "role": "scientist",
+      "roleLabel": "Data Scientist/ML",
+      "year": "1st year",
+      "question": "How are outliers detected?",
+      "expectedAnswer": "Multiple methodologies can be used for detecting outliers, but the two most commonly used methods are as follows: Standard deviation method: Here, the value is considered as an outlier if the value is lower or higher than three standard deviations from the mean value. Box plot method: Here, a value is considered to be an outlier if it is lesser or higher than 1.5 times the interquartile range (IQR)."
+    },
+    {
+      "id": "cb-903b17a3",
+      "type": "Statistics and Analysis",
+      "role": "scientist",
+      "roleLabel": "Data Scientist/ML",
+      "year": "1st year",
+      "question": "How do you treat outliers in a dataset?",
+      "expectedAnswer": "An outlier is a data point that is distant from other similar points. They may be due to variability in the measurement or may indicate experimental errors. To deal with outliers, you can use the following four methods: Drop the outlier records. Cap your outliers data. Assign a new value. Try a new transformation."
+    },
+    {
+      "id": "cb-07b39f0d",
+      "type": "Statistics and Analysis",
+      "role": "scientist",
+      "roleLabel": "Data Scientist/ML",
+      "year": "1st year",
+      "question": "What are the different types of Hypothesis testing?",
+      "expectedAnswer": "Hypothesis testing is the procedure used by statisticians and scientists to accept or reject statistical hypotheses. There are mainly two types of hypothesis testing: Null hypothesis: It states that there is no relation between the predictor and outcome variables in the population. H0 denoted it.  Example: There is no association between a patient’s BMI and diabetes. Alternative hypothesis: It states that there is some relation between the predictor and outcome variables in the population. It is denoted by H1. Example: There could be an association between a patient’s BMI and diabetes."
+    },
+    {
+      "id": "cb-8baf82f8",
+      "type": "Statistics and Analysis",
+      "role": "scientist",
+      "roleLabel": "Data Scientist/ML",
+      "year": "1st year",
+      "question": "Explain Type 1 and Type 2 errors in Statistics.",
+      "expectedAnswer": "In Hypothesis testing, a Type I error occurs when the null hypothesis is rejected even if it is true. It is also known as a false positive. A Type II error occurs when the null hypothesis is not rejected, even if it is false. It is also known as a false negative."
+    },
+    {
+      "id": "cb-a403ce6b",
+      "type": "Statistics and Analysis",
+      "role": "scientist",
+      "roleLabel": "Data Scientist/ML",
+      "year": "1st year",
+      "question": "What is a confusion matrix?",
+      "expectedAnswer": "The confusion matrix is a table that is used to estimate the performance of a model. It tabulates the actual values and the predicted values in a 2×2 matrix. True Positive (d): This denotes all of those records where the actual values are true and the predicted values are also true. So, these denote all of the true positives. False Negative (c): This denotes all of those records where the actual values are true, but the predicted values are false. False Positive (b): In this, the actual values are false, but the predicted values are true. True Negative (a): Here, the actual values are false and the predicted values are also false. So, if you want to get the correct values, then correct values would basically represent all of the true positives and the true negatives."
+    },
+    {
+      "id": "cb-de21c71b",
+      "type": "Statistics and Analysis",
+      "role": "scientist",
+      "roleLabel": "Data Scientist/ML",
+      "year": "1st year",
+      "question": "What do you understand about the true-positive rate and false-positive rate?",
+      "expectedAnswer": "True positive rate: In Machine Learning, true-positive rates, which are also referred to as sensitivity or recall, are used to measure the percentage of actual positives which are correctly identified. Formula: True Positive Rate = True Positives/Positives False positive rate: False positive rate is basically the probability of falsely rejecting the null hypothesis for a particular test. The false-positive rate is calculated as the ratio between the number of negative events wrongly categorized as positive (false positive) upon the total number of actual events. Formula: False-Positive Rate = False-Positives/Negatives."
+    },
+    {
+      "id": "cb-1537d828",
+      "type": "Statistics and Analysis",
+      "role": "scientist",
+      "roleLabel": "Data Scientist/ML",
+      "year": "1st year",
+      "question": "What is k-fold cross-validation?",
+      "expectedAnswer": "In k-fold cross-validation, we divide the dataset into k equal parts. After this, we loop over the entire dataset k times. In each iteration of the loop, one of the k parts is used for testing, and the other k − 1 parts are used for training. Using k-fold cross-validation, each one of the k parts of the dataset ends up being used for training and testing purposes."
+    },
+    {
+      "id": "cb-1bb34e2c",
+      "type": "Statistics and Analysis",
+      "role": "scientist",
+      "roleLabel": "Data Scientist/ML",
+      "year": "1st year",
+      "question": "Explain selection bias.",
+      "expectedAnswer": "Selection bias is the bias that occurs during the sampling of data. This kind of bias occurs when a sample is not representative of the population, which is going to be analyzed in a statistical study."
+    },
+    {
+      "id": "cb-f1375d36",
+      "type": "Statistics and Analysis",
+      "role": "scientist",
+      "roleLabel": "Data Scientist/ML",
+      "year": "1st year",
+      "question": "What is a p-value?",
+      "expectedAnswer": "P-value is the measure of the statistical importance of an observation. It is the probability that shows the significance of output to the data. We compute the p-value to know the test statistics of a model. Typically, it helps us choose whether we can accept or reject the null hypothesis."
+    }
+  ]
+}

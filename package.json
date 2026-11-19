@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "gen:dataset": "node scripts/gen-dataset.mjs"
+    "gen:dataset": "node scripts/gen-dataset.mjs",
+    "import:bank": "python3 -I scripts/import_council_bank.py"
   },
   "dependencies": {
     "@supabase/supabase-js": "2.119.0",
