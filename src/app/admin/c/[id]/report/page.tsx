@@ -128,18 +128,6 @@ export default async function ReportPage({ params, searchParams }: { params: Pro
         <p style={{ ...s.muted, textTransform: "uppercase", letterSpacing: "0.06em", fontSize: 12, fontWeight: 700 }}>{ASSESSMENT.title}</p>
         <h1 style={s.h1}>Results for {c.name}</h1>
         <p style={s.muted}>{role}{date && ` · submitted ${date}`}</p>
-        {showActivity && (
-          <div style={{ background: C.soft, border: `1px solid ${C.border}`, borderRadius: 8, padding: "10px 14px", marginTop: 14, fontSize: 14 }}>
-            <p style={{ margin: 0, fontWeight: 600 }}>Test activity</p>
-            <p style={{ margin: "2px 0 0" }}>{activityItems.map((t, i) => (i === 0 ? t[0].toUpperCase() + t.slice(1) : t)).join(" · ")}</p>
-            <p style={{ ...s.muted, fontSize: 12.5, marginTop: 4 }}>
-              These numbers are recorded automatically for everyone who takes the assessment. They haven&apos;t been used to judge your
-              work and didn&apos;t affect your score. We include them because many real technical assessments track the same signals,
-              and reviewers may ask about them. On future assessments, the easiest way to keep the focus on your work is to stay on
-              the test tab, silence notifications, and type your answers directly in the editor rather than pasting them in.
-            </p>
-          </div>
-        )}
 
         <table style={{ ...s.table, marginTop: 18 }}>
           <tbody>
@@ -182,6 +170,18 @@ export default async function ReportPage({ params, searchParams }: { params: Pro
           </div>
         ))}
 
+        {showActivity && (
+          <div style={{ background: C.soft, border: `1px solid ${C.border}`, borderRadius: 8, padding: "10px 14px", marginTop: 28, fontSize: 14 }}>
+            <p style={{ margin: 0, fontWeight: 600 }}>Test activity</p>
+            <p style={{ margin: "2px 0 0" }}>{activityItems.map((t, i) => (i === 0 ? t[0].toUpperCase() + t.slice(1) : t)).join(" · ")}</p>
+            <p style={{ ...s.muted, fontSize: 12.5, marginTop: 4 }}>
+              These numbers are recorded automatically for everyone who takes the assessment. They haven&apos;t been used to judge your
+              work and didn&apos;t affect your score. We include them because many real technical assessments track the same signals,
+              and reviewers may ask about them. On future assessments, the easiest way to keep the focus on your work is to stay on
+              the test tab, silence notifications, and type your answers directly in the editor rather than pasting them in.
+            </p>
+          </div>
+        )}
         <p style={{ ...s.muted, marginTop: 24 }}>
           Thanks for taking the assessment, {firstName}. If you have questions about any of this feedback, just reply to this email.
         </p>
