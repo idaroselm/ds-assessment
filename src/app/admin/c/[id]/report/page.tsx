@@ -50,12 +50,13 @@ function promptHtml(md: string) {
 const fmt = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1));
 const TYPE_LABEL: Record<Question["type"], string> = { mcq: "Multiple choice", python: "Python", sql: "SQL", dataset: "Case study", written: "Written" };
 
-export default async function ReportPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ key?: string; prompts?: string }> }) {
+export default async function ReportPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ key?: string; prompts?: string; activity?: string }> }) {
   await requireAdmin();
   const { id } = await params;
   const sp = await searchParams;
   const showKey = sp.key !== "0";
   const showPrompts = sp.prompts !== "0";
+  const showActivity = sp.activity !== "0";
   let c = await db().getById(id);
   if (!c) notFound();
   c = await finalizeIfTimedOut(c);
@@ -75,10 +76,28 @@ export default async function ReportPage({ params, searchParams }: { params: Pro
     ? new Date(c.submitted_at).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "America/Chicago" })
     : null;
 
-  const href = (key: boolean, prompts: boolean) => {
+  // Activity recorded in the candidate's browser, shown in the header as plain facts.
+  const act = Object.values(c.meta.activity ?? {});
+  const pastes = act.reduce((t, a) => t + a.pastes, 0);
+  const pastedChars = act.reduce((t, a) => t + a.pastedChars, 0);
+  const copies = act.reduce((t, a) => t + a.copies, 0);
+  const tabs = c.meta.tabSwitches ?? 0;
+  const minutesUsed = c.started_at && c.submitted_at
+    ? Math.round((new Date(c.submitted_at).getTime() - new Date(c.started_at).getTime()) / 60000)
+    : null;
+  const times = (n: number) => `${n.toLocaleString()} time${n === 1 ? "" : "s"}`;
+  const activityItems = [
+    minutesUsed !== null && `${Math.min(minutesUsed, c.time_limit_minutes)} of ${c.time_limit_minutes} minutes used${c.meta.autoSubmitted ? " (submitted automatically when time ran out)" : ""}`,
+    `left the test tab ${times(tabs)}`,
+    `pasted into answers ${times(pastes)}${pastes ? ` (${pastedChars.toLocaleString()} characters)` : ""}`,
+    `copied from the test ${times(copies)}`,
+  ].filter(Boolean) as string[];
+
+  const href = ({ key = showKey, prompts = showPrompts, activity = showActivity }: { key?: boolean; prompts?: boolean; activity?: boolean }) => {
     const q = new URLSearchParams();
     if (!key) q.set("key", "0");
     if (!prompts) q.set("prompts", "0");
+    if (!activity) q.set("activity", "0");
     const str = q.toString();
     return `/admin/c/${c!.id}/report${str ? `?${str}` : ""}`;
   };
@@ -96,8 +115,10 @@ export default async function ReportPage({ params, searchParams }: { params: Pro
         <ReportToolbar
           email={c.email}
           subject={`${ASSESSMENT.title}: your results and feedback`}
-          keyHref={href(!showKey, showPrompts)}
-          promptsHref={href(showKey, !showPrompts)}
+          keyHref={href({ key: !showKey })}
+          promptsHref={href({ prompts: !showPrompts })}
+          activityHref={href({ activity: !showActivity })}
+          showActivity={showActivity}
           showKey={showKey}
           showPrompts={showPrompts}
         />
@@ -107,6 +128,15 @@ export default async function ReportPage({ params, searchParams }: { params: Pro
         <p style={{ ...s.muted, textTransform: "uppercase", letterSpacing: "0.06em", fontSize: 12, fontWeight: 700 }}>{ASSESSMENT.title}</p>
         <h1 style={s.h1}>Results for {c.name}</h1>
         <p style={s.muted}>{role}{date && ` · submitted ${date}`}</p>
+        {showActivity && (
+          <div style={{ background: C.soft, border: `1px solid ${C.border}`, borderRadius: 8, padding: "10px 14px", marginTop: 14, fontSize: 14 }}>
+            <p style={{ margin: 0, fontWeight: 600 }}>Test activity</p>
+            <p style={{ margin: "2px 0 0" }}>{activityItems.map((t, i) => (i === 0 ? t[0].toUpperCase() + t.slice(1) : t)).join(" · ")}</p>
+            <p style={{ ...s.muted, fontSize: 12.5, marginTop: 4 }}>
+              Recorded automatically for every candidate. These numbers aren&apos;t a judgment on how you worked and didn&apos;t affect your score.
+            </p>
+          </div>
+        )}
 
         <table style={{ ...s.table, marginTop: 18 }}>
           <tbody>

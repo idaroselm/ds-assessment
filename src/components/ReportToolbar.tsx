@@ -3,8 +3,8 @@ import Link from "next/link";
 import { useState } from "react";
 
 /** Copy the report as formatted HTML (keeps tables and colors when pasted into Gmail or Outlook), print it, or open an email draft. */
-export function ReportToolbar({ email, subject, keyHref, promptsHref, showKey, showPrompts }: {
-  email: string | null; subject: string; keyHref: string; promptsHref: string; showKey: boolean; showPrompts: boolean;
+export function ReportToolbar({ email, subject, keyHref, promptsHref, activityHref, showKey, showPrompts, showActivity }: {
+  email: string | null; subject: string; keyHref: string; promptsHref: string; activityHref: string; showKey: boolean; showPrompts: boolean; showActivity: boolean;
 }) {
   const [msg, setMsg] = useState<string | null>(null);
 
@@ -45,9 +45,10 @@ export function ReportToolbar({ email, subject, keyHref, promptsHref, showKey, s
         <span className="spacer" />
         <Link className="btn ghost small" href={keyHref}>{showKey ? "Hide" : "Show"} multiple-choice answer key</Link>
         <Link className="btn ghost small" href={promptsHref}>{showPrompts ? "Hide" : "Show"} question text</Link>
+        <Link className="btn ghost small" href={activityHref}>{showActivity ? "Hide" : "Show"} test activity</Link>
       </div>
       <p className="muted small" style={{ margin: "8px 0 0" }}>
-        {msg ?? "Copy for email, then open a draft and paste. Rubrics, reference solutions and activity data are never included."}
+        {msg ?? "Copy for email, then open a draft and paste. Rubrics and reference solutions are never included."}
       </p>
     </div>
   );
