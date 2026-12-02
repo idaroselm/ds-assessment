@@ -82,6 +82,7 @@ export default async function AdminHome() {
                           <form action={revokeLink.bind(null, c.id)}><button className="btn ghost small">Revoke</button></form>
                         )}
                         {s === "submitted" && <Link className="btn small" href={`/admin/c/${c.id}`}>{c.scored_at ? "View" : "Score"}</Link>}
+                        {s === "submitted" && c.scored_at && <Link className="btn secondary small" href={`/admin/c/${c.id}/report`}>Report</Link>}
                       </td>
                     </tr>
                   );

@@ -39,6 +39,7 @@ export default async function ReviewPage({ params }: { params: Promise<{ id: str
                 .toLocaleString()} characters) · copied ${Object.values(c.meta.activity).reduce((s, a) => s + a.copies, 0)}×`}
           </p>
         </div>
+        <Link className="btn secondary" href={`/admin/c/${c.id}/report`}>Results report for email</Link>
       </header>
       {s !== "submitted" && (
         <p className="notice">This candidate hasn&apos;t submitted yet. You&apos;re seeing their last autosave, which may change.</p>
