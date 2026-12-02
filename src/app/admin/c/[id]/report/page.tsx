@@ -133,7 +133,10 @@ export default async function ReportPage({ params, searchParams }: { params: Pro
             <p style={{ margin: 0, fontWeight: 600 }}>Test activity</p>
             <p style={{ margin: "2px 0 0" }}>{activityItems.map((t, i) => (i === 0 ? t[0].toUpperCase() + t.slice(1) : t)).join(" · ")}</p>
             <p style={{ ...s.muted, fontSize: 12.5, marginTop: 4 }}>
-              Recorded automatically for every candidate. These numbers aren&apos;t a judgment on how you worked and didn&apos;t affect your score.
+              These numbers are recorded automatically for everyone who takes the assessment. They haven&apos;t been used to judge your
+              work and didn&apos;t affect your score. We include them because many real technical assessments track the same signals,
+              and reviewers may ask about them. On future assessments, the easiest way to keep the focus on your work is to stay on
+              the test tab, silence notifications, and type your answers directly in the editor rather than pasting them in.
             </p>
           </div>
         )}
