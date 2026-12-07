@@ -1,144 +1,150 @@
-# Data Science Technical Assessment
+# Data Science Technical Assessment Platform
 
-An online, asynchronous technical assessment for data science candidates.
+An online, asynchronous technical assessment for data science candidates. Each candidate gets a private link, picks the role they're preparing for, and writes real Python and SQL in the browser with nothing to install. Evaluators score the submissions against rubrics and send each candidate an emailable feedback report.
 
-- **Candidates** each get a private link (`/t/<token>`). On the welcome screen they **pick the role they're applying for**, and the role locks once they start. They can run Python (pandas, NumPy, scikit-learn) and SQL directly in the browser with nothing to install. Answers save automatically, and a timer submits the test when time runs out.
-- **Evaluators** sign in at `/admin`. From there they can create candidate links, see each candidate's role and status, review submissions against their rubric (and re-run the candidate's code), enter scores and feedback, and export everything to CSV.
+I built this for the Vanderbilt MSDS student council's mock technical interview. It ran end to end for the cohort that signed up: links went out, students took the test on their own time, the council scored every submission, and each student received a personal results report.
 
-## Assessment structure
+**Stack:** Next.js 15 (App Router, server actions) · React 19 · TypeScript · Supabase (Postgres) · Vercel · Pyodide (WebAssembly Python) · sql.js
 
-Every candidate takes the same **core section (40 points)**, then a **role section (60 points)**, so every candidate is scored out of 100 and core scores are directly comparable across roles. The default time limit is 150 minutes; you can set a different limit per candidate when creating their link.
+![Evaluator dashboard](docs/screenshots/dashboard.png)
 
-Each position lists its versions; a candidate gets one per position (see **Randomized question bank** below).
+> The screenshots show fictional sample candidates generated for this README. No real candidate data is in this repository.
 
-**Core: all roles (40)**
+---
 
-| Position | Versions | Type | Points |
-|---|---|---|---|
-| Statistical inference | p-value · confidence interval · a non-significant result | Multiple choice (auto-graded) | 5 |
-| Bias in data | Simpson's paradox · confounding · survivorship bias | Multiple choice | 5 |
-| SQL concepts | LEFT JOIN + WHERE · NULLs in aggregates · WHERE vs HAVING | Multiple choice | 5 |
-| Probability | Bayes and base rates · at least one failure · two aces · normal distribution | Multiple choice | 5 |
-| Python & tools | tuple vs list as a dict key · building a DataFrame · undoing a bad commit with git | Multiple choice | 5 |
-| SQL report | regional revenue · enrollment by major · club dues (LEFT JOIN, filters in ON, COUNT DISTINCT, COALESCE) | SQL | 15 |
+## Why I built it
 
-**Data Analyst / Analytics & BI (60)**
-- Experiments (MC 5): A/B test peeking · many metrics · sample ratio mismatch
-- Describing data (MC 5): skewed metrics · percent vs percentage points · small denominators · descriptive vs predictive vs prescriptive
-- Charts (MC 5): choosing a chart · comparing many categories · truncated axes · two numeric variables
-- SQL (15): monthly revenue with growth (`LAG()`) · time to second purchase
-- Business case (written 10): measuring a new feature · an estimation problem · turning data into revenue
-- Churn KPI briefing for leadership (dataset case 20)
+Technical interviews for data roles are hard to practice for. Most practice sites test trivia or LeetCode-style puzzles, while real assessments ask you to clean a messy dataset, write a SQL report, and explain what the numbers mean for the business. The council wanted to give students that experience, with feedback from people who had been through it, without needing a proctor in the room or asking students to install anything.
 
-**Data Scientist / ML (60)**
-- Leakage and validation (MC 5): leakage · forecasting validation · a future feature · KNN imputation
-- Evaluation metrics (MC 5): imbalanced classes · choosing recall · ROC vs PR · RMSE vs MAE
-- Model behavior (MC 5): bias–variance · ridge regularization · overfitting · ensembles
-- Probability (MC 5): conditional dice · two children · at least one ace
-- ML methods (MC 5): supervised vs unsupervised · k-means scaling · choosing k · PCA · reading a logistic regression · deep learning vs classical ML
-- Precision/recall/F1 from scratch, with visible and hidden tests (Python 10)
-- Product sense: does a churn model actually help the business? (written 10)
-- Churn modeling case (dataset case 15)
+That set the requirements: it had to run entirely in the browser, be fair across different roles, be hard to game, and keep scoring and feedback manageable for a small volunteer team.
 
-**Data Engineer (60)**
-- Reliability (MC 5): idempotent retries · at-least-once delivery · backfills
-- Modeling (MC 5): star schema facts · choosing the grain · why denormalize
-- Data at scale (MC 5): slowly changing dimensions · late-arriving data · partitioning · Spark/Hadoop shuffles · when you actually need big data tools
-- SQL (20): deduplicating an event stream · current state from a change log (`ROW_NUMBER()`)
-- A validated, idempotent load step with rejects and a design write-up (dataset case 25)
+## What it does
 
-### Randomized question bank
+### For candidates
 
-Every multiple-choice and SQL question, and the Analyst's written business case, is a **slot** with 2–6 interchangeable versions: same topic, same format, same points. When a candidate presses Start, the app draws one version per slot and saves the draw with the candidate, so reloading never reshuffles, and evaluators always see exactly what that candidate got. The Python, dataset-case and Data Scientist written questions are the same for everyone in a role.
+| | |
+|---|---|
+| ![Welcome page with role selection](docs/screenshots/welcome.png) | **Choose a role, then start the clock.** Every candidate takes the same 40-point core section (statistics, probability, SQL, Python), then a 60-point section for their role: **Data Analyst / Analytics & BI**, **Data Scientist / ML** or **Data Engineer**. The rules, including that AI tools aren't permitted, are shown before the test starts. |
+| ![Test runner with an SQL question and its output](docs/screenshots/runner.png) | **Real code, in the browser.** Python runs on [Pyodide](https://pyodide.org) (pandas, NumPy and scikit-learn included) and SQL on [sql.js](https://sql.js.org). Answers autosave, the timer survives reloads, and the test submits itself when time runs out. |
 
-The bank has 74 questions, which gives roughly 87,000 to 1.1 million distinct tests per role. Every draw still totals 100, and candidates in the same role always cover the same topics. Only the versions drawn are sent to a candidate's browser, never the rest of the bank.
+### For evaluators
 
-The versions live in [`src/lib/variants.ts`](src/lib/variants.ts) and [`src/lib/variants-applied.ts`](src/lib/variants-applied.ts), keyed by the original question's id in [`src/lib/assessment.ts`](src/lib/assessment.ts). `variants-applied.ts` holds applied versions of topics from the student council's interview question bank. To add a version, append a question with the same `type` and `points` and a new unique `id`. For SQL, include an expected output and reference solution in `reference`, and run the reference solution against the `setupSql` before using it. Don't delete or rename a version that candidates may already have drawn.
+| | |
+|---|---|
+| ![Review page with rubric and evaluator notes](docs/screenshots/review.png) | **Review against a rubric.** Multiple choice is auto-scored. For code and written answers, evaluators see the candidate's code and output, re-run it (with hidden tests appended), and score against the rubric. The evaluator notes show what's planted in *this candidate's* dataset and what their numbers should be. |
+| ![Results report for a candidate](docs/screenshots/report.png) | **Send feedback in one step.** Each candidate gets a results report with section scores, feedback on every question, the correct answers with explanations, and a summary of test activity. One click copies it as formatted HTML for Gmail or Outlook, or saves it as a PDF. |
 
-**Question types:** multiple choice (auto-graded), Python, SQL, dataset case (code plus a write-up), and written response (open-ended, scored against a rubric). Everything except multiple choice is scored by evaluators.
+## Engineering highlights
 
-All three cases use the same [`subscriptions.csv`](public/datasets/subscriptions.csv), which contains deliberate data-quality problems. Each question's **Evaluator notes** list exactly what's planted, along with reference solutions, expected outputs, and what a strong written answer covers.
+**Running untrusted code safely.** Candidate Python runs in a Web Worker inside a sandboxed iframe (`sandbox="allow-scripts"`, an opaque origin, and a Content Security Policy that only allows the Pyodide CDN). An earlier version ran the worker on the app's own origin, where a candidate's code could have called the admin export with an evaluator's session cookie. I wrote an exploit that read 5,310 bytes of `/admin/export`, then moved execution into the sandbox and confirmed the same exploit fails. The server never executes candidate code.
+
+**Answer keys never reach the browser.** Questions are defined once with their answer key, rubric, hidden tests and evaluator notes. `toPublic()` strips all of that server-side, and a candidate's browser only receives the questions drawn for them.
+
+**A randomized question bank.** Most positions in the test are slots with 2–6 interchangeable versions on the same topic, with the same format and points. When a candidate starts, the app draws one version per slot and saves the draw, so a reload never reshuffles. The bank holds 76 questions, which gives between 87,000 and 1.4 million distinct tests per role. Every draw still totals 100 points, so scores stay comparable.
+
+**A dataset for every candidate.** The case studies use a churn dataset generated from a per-candidate seed. Everyone gets the same columns, the same kinds of planted data-quality problems and the same overall churn rate, but every number differs, and so does the hidden pattern: which feature drives churn most and which plan is high-risk. Driver effects are standardized so the stated ranking actually holds in the generated data. Copied conclusions don't transfer, and the review page shows each candidate's true figures.
+
+**Multiple choice that can't be gamed.** I audited the options for test-taking tells (longest answer, hedged wording, absolutes) and rebalanced them until the best "test-wise" strategy I could find scored 30%, against 25% for random guessing. Option order is shuffled per candidate.
+
+**Integrity signals, not accusations.** The app records time on each question, paste events (with size), copies and tab switches. Evaluators see them per question, with large pastes highlighted, and candidates see the same numbers in their report with a neutral explanation. They prompt a conversation; they aren't treated as proof.
+
+**Small-team security.** Evaluators sign in with a shared password that issues an HMAC-signed, HTTP-only session cookie. Failed sign-ins are rate-limited per IP and globally. Supabase row-level security is on with no policies, so only the server's service-role key can touch the data. Candidate links use 192-bit random tokens.
+
+## Architecture
+
+```mermaid
+flowchart LR
+  subgraph Browser["Candidate's browser"]
+    UI["Test runner (React)"]
+    subgraph Sandbox["Sandboxed iframe (opaque origin, CSP)"]
+      W["Web Worker + Pyodide"]
+    end
+    SQL["sql.js (WebAssembly SQLite)"]
+  end
+  subgraph Vercel["Next.js on Vercel"]
+    SA["Server actions: start, autosave, submit"]
+    ADM["Evaluator pages: review, score, report, export"]
+    DS["Per-candidate dataset generator"]
+  end
+  DB[("Supabase Postgres: candidates, login_attempts")]
+
+  UI -- "public questions only" --> SA
+  UI <--> SQL
+  UI <-- "postMessage" --> W
+  SA --> DB
+  ADM --> DB
+  DS -- "subscriptions.csv (seeded)" --> UI
+```
+
+Everything a candidate does is a server action: drawing their questions, autosaving (debounced, plus on tab hide), and submitting. The server rejects saves after the deadline plus a 60-second grace period, then finalizes the last saved answers. Each candidate is one row in a `candidates` table, with answers, scores and metadata stored as JSONB, so adding a role or a question version needs no migration.
+
+## Project layout
+
+```
+src/
+  app/
+    t/[token]/          candidate welcome page, test runner, server actions, dataset download
+    admin/              dashboard, review & scoring, results report, question bank, CSV export
+  components/           TestRunner, CodeCell, ReviewPanel, ReportToolbar, ...
+  lib/
+    assessment.ts       roles, core and track questions, drawing and public views
+    variants*.ts        interchangeable question versions
+    dataset.ts          seeded per-candidate case dataset
+    attempt.ts          deadlines, autosave sanitizing, finalizing
+    auth.ts, lockout.ts evaluator sessions and sign-in rate limiting
+    store.ts            Supabase store (and a local file store for development)
+public/py-sandbox.html  sandboxed Python worker host
+supabase/               schema and migrations
+```
 
 ## Run it locally
 
 ```bash
-cd ds-assessment
 npm install
-cp .env.example .env.local   # then set ADMIN_PASSWORD and SESSION_SECRET
+cp .env.example .env.local   # set ADMIN_PASSWORD and SESSION_SECRET
 npm run dev
 ```
 
-Open http://localhost:3000/admin and sign in with `ADMIN_PASSWORD`. Without Supabase credentials, data is stored in `.data/db.json`. That file store is meant for local testing only.
+Open http://localhost:3000/admin and sign in with `ADMIN_PASSWORD`. Without Supabase credentials, data is stored in `.data/db.json` (for local development only).
 
-## Deploy (Supabase + Vercel, both free tiers)
+<details>
+<summary><strong>Deploy to Supabase + Vercel (free tiers)</strong></summary>
 
-1. **Create the database.** Create a project at [supabase.com](https://supabase.com). Open **SQL Editor**, paste the contents of [`supabase/schema.sql`](supabase/schema.sql), and run it. Then do the same with [`supabase/002_login_attempts.sql`](supabase/002_login_attempts.sql), which turns on the sign-in lockout (until it's run, the dashboard shows a warning and sign-in works without a lockout).
-2. **Get the keys.** Go to **Project Settings → API** and copy the **Project URL** and the **service_role** key. The service_role key is a secret: it lives only on the server and never goes in browser code.
-3. **Push this folder to GitHub.** It can be its own repo, or part of a bigger one.
-4. **Import the repo in [Vercel](https://vercel.com/new).** If the app sits in a subfolder, set **Root Directory** to `ds-assessment`. Then add these environment variables:
+1. Create a Supabase project. In **SQL Editor**, run [`supabase/schema.sql`](supabase/schema.sql), then [`supabase/002_login_attempts.sql`](supabase/002_login_attempts.sql) to turn on the sign-in lockout.
+2. From **Project Settings → API**, copy the Project URL and the `service_role` key. The key stays on the server only.
+3. Import the repo in Vercel and set these environment variables:
 
    | Variable | Value |
    |---|---|
-   | `SUPABASE_URL` | Project URL from step 2 |
-   | `SUPABASE_SERVICE_ROLE_KEY` | service_role key from step 2 |
-   | `ADMIN_PASSWORD` | A strong password shared with the evaluation team |
+   | `SUPABASE_URL` | Project URL |
+   | `SUPABASE_SERVICE_ROLE_KEY` | `service_role` key |
+   | `ADMIN_PASSWORD` | A long random password for the evaluation team (16+ characters) |
    | `SESSION_SECRET` | A long random string (`openssl rand -hex 32`) |
-   | `PUBLIC_BASE_URL` | *(optional)* e.g. `https://assessment.yourdomain.edu`, used when building candidate links |
+   | `PUBLIC_BASE_URL` | *(optional)* the public URL used in candidate links |
 
-5. **Deploy.** Then go to `https://<your-app>.vercel.app/admin`, create a test candidate, and take the test once yourself before sending real links.
+4. Deploy, open `/admin`, create a test candidate, and take the test once yourself before sending real links.
 
-## Day-to-day use
+Supabase free projects pause after about a week of inactivity, so un-pause before an assessment round.
 
-1. In `/admin`, create a link for each candidate: name, email, time limit, and a "must start by" date. Send them the link yourself, by email or another channel.
-2. Time limit and expiry both apply. The candidate has *N* minutes from when they click **Start**. The attempt also ends when the link expires, if that comes first. To give someone extra time as an accommodation, raise their time limit when you create their link.
-3. When a candidate submits, or time runs out, the multiple-choice questions are scored automatically. Evaluators score the Python, SQL and case questions against the rubric. Each question has collapsible **Evaluator notes**: the reference solution, the expected SQL output, hidden Python tests, and the data issues planted in the case dataset.
-4. Use **Export CSV** to pull all scores and feedback into a spreadsheet. Columns are by position (`q1_…`, `q2_…`), each with the id of the version that candidate drew. Read positions together with the `role` column.
+</details>
 
-## Editing the questions and roles
+<details>
+<summary><strong>Customizing questions and roles</strong></summary>
 
-All content lives in [`src/lib/assessment.ts`](src/lib/assessment.ts): the `CORE` questions, one `Track` per role (`ANALYST`, `SCIENTIST`, `ENGINEER`), and for each question its prompt, options, answer key, points, rubric and evaluator notes. Answer keys, rubrics and notes are removed by `toPublic()` before anything is sent to a candidate's browser.
+- All content lives in [`src/lib/assessment.ts`](src/lib/assessment.ts): the core questions and one `Track` per role, each question with its prompt, answer key, points, rubric and evaluator notes. Question versions live in [`variants.ts`](src/lib/variants.ts) and [`variants-applied.ts`](src/lib/variants-applied.ts).
+- Keep core plus each track at 100 points, and keep question ids unique and stable once candidates have started.
+- To add a role, add a `Track` to `tracks`. It appears on the role picker, the dashboard and the CSV export automatically.
+- The evaluator-only **Question bank** page lists every question the test can draw, alongside the council's interview question bank ([`src/data/council-bank.json`](src/data/council-bank.json)), with links between related topics. Refresh that copy with `npm run import:bank -- "<path to .xlsx>"`.
 
-- **To add a role,** create another `Track` object (`id`, `name`, `summary`, `questions`) and add it to `tracks`. It appears on the role picker, the dashboard and the CSV automatically.
-- **Keep core plus each track at 100 points,** so totals are comparable across roles. Keep each rubric's points equal to its question's points.
-- **Question `id`s must be unique** across core and all tracks. Keep them stable once candidates have started, because answers and scores are stored by id.
-- Prompts support light markdown: `**bold**`, `*italic*`, `` `code` ``, `-` and `1.` lists (with one level of indented sub-items), and simple `|` tables.
-- To regenerate the case dataset, edit [`scripts/gen-dataset.mjs`](scripts/gen-dataset.mjs) and run `npm run gen:dataset`. Don't use `NA` as a category code: pandas reads it as missing by default.
-- The candidate's role and drawn questions are stored in the `meta` JSON column (`meta.role`, `meta.questionIds`), so adding roles or versions needs no database change. Candidates who started before roles existed are graded on the Data Scientist / ML track.
+</details>
 
-## Council interview question bank
+## Limitations and what I'd do next
 
-The evaluator dashboard has a **Question bank** page (`/admin/bank`, evaluators only) with two tabs:
+- **It's unproctored.** The rules, per-candidate datasets, randomized questions and activity signals raise the bar, but a determined candidate can use a second device. The strongest safeguards remain the format, where most points come from evaluator-graded reasoning, and a short follow-up conversation about the candidate's own work.
+- **One shared evaluator password.** Per-person accounts with Supabase Auth would give a real audit trail of who scored what.
+- **Scoring is manual for open-ended answers.** Next, I'd add per-criterion rubric scoring and automated checks for SQL (comparing against the reference output) and Python (running hidden tests automatically) to speed up the first pass.
+- **Links are sent by hand.** Sending invitations and results by email from the app would remove the last copy-paste steps.
 
-- **Council interview bank:** the 44 questions and expected answers from the student council's spreadsheet ("MSDS SC - Async Tech Interview Question Bank"). Filter by role, by whether the test covers a question, or by search. Each question links to the test questions that cover its topic. Three experience questions ("tools you've used", "favorite language", "libraries") are marked for live interviews instead.
-- **Assessment questions:** all 74 questions the test can draw, with role, position, version, points, answer key or rubric, and evaluator notes. Each links back to the related council questions.
+## Credits
 
-The spreadsheet is copied into the app as [`src/data/council-bank.json`](src/data/council-bank.json). Nothing reads the Google Sheet live. To refresh the copy after the sheet changes, download it as .xlsx and run:
-
-```bash
-npm run import:bank -- "path/to/MSDS SC - Async Tech Interview Question Bank.xlsx"
-```
-
-Each council question's id comes from its text, so the topic links in [`src/lib/council-links.ts`](src/lib/council-links.ts) survive a re-import. If a question is reworded, update its id there. The page and its data are rendered on the server for signed-in evaluators only, and never reach candidates' browsers.
-
-
-
-- **Stack:** Next.js 15 (App Router, server actions) and a single Postgres table in Supabase (`candidates`, with JSONB answers and scores). Row-level security is on with no policies, so only the server's service-role key can read or write the table.
-- **Candidate links** use 192-bit random tokens. Pages are marked `noindex`.
-- **Autosave** runs about 1 second after each change, when the tab is hidden, and every 15 seconds if a save failed. The server rejects saves after the deadline plus a 60-second grace period, and finalizes the last saved answers.
-- **Code execution** happens entirely in the candidate's browser. Python uses [Pyodide](https://pyodide.org) in a Web Worker, which is killed after 2 minutes so an infinite loop can't hang the page. SQL uses [sql.js](https://sql.js.org) with a fresh database on each run. The server never executes candidate code.
-- **Evaluator auth** is one shared team password, which issues a signed, HTTP-only session cookie that lasts 12 hours.
-
-## Known limitations
-
-- **Integrity:** this is an unproctored, take-home-style test. What's in place:
-  - **Clear rules up front:** the welcome page shows an "Assessment rules" box stating that AI tools (ChatGPT, Claude, Gemini, Copilot and similar) are not permitted, that candidates must work alone, and that breaking these rules disqualifies a submission. Edit the wording in `rules` in [`src/lib/assessment.ts`](src/lib/assessment.ts).
-  - **No answer leaks:** candidates' browsers only receive their own drawn questions, without answer keys, rubrics, hidden tests, evaluator notes or dataset facts. Scores are never shown to candidates.
-  - **No guessing shortcuts in multiple choice:** options are balanced for length and wording (no "the longest/hedged answer is right" pattern; the best test-wise strategy we could find scores about 30% vs 25% for random guessing), and option order is shuffled per candidate.
-  - **Less to share:** each candidate draws one of 3+ versions per position, sees options in their own order, and analyzes their **own version of the case dataset** (different numbers, and the strongest churn driver and high-risk plan vary). The review page shows that candidate's true figures, so copied numbers stand out.
-  - **Activity signals:** time on each question, paste events (with size), copies and tab switches are recorded and shown per question; large pastes into code or write-ups are highlighted. Candidates are told this on the welcome page. These are reasons to ask a question, not proof: people paste their own notes, and a determined candidate can use a second device.
-  - **Sign-in lockout:** 5 wrong evaluator passwords from one address lock it for 15 minutes; 30 from anywhere lock sign-in for everyone for 15 minutes. Use a long random `ADMIN_PASSWORD` (the dashboard warns if it's under 16 characters).
-  - The strongest defense against AI-assisted answers is still the format (most points are evaluator-graded reasoning) plus a short follow-up conversation about the candidate's own submission.
-- **One shared evaluator password,** with no per-person accounts. Evaluators type their name in "Scored by." If you need individual logins, Supabase Auth can be added.
-- Python and SQL are loaded from public CDNs (jsdelivr and cdnjs), so candidates need internet access. That's normal for an online test.
-- **Supabase free projects pause after about a week of inactivity.** Un-pause the project before a hiring round, or use a paid plan while links are active.
-- No emails are sent automatically. You send candidates their links yourself.
+Designed and built by Ida Metiam for the Vanderbilt MSDS student council's mock technical interview. The council's interview question bank informed the topics covered.
