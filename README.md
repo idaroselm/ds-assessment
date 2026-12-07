@@ -148,3 +148,7 @@ Supabase free projects pause after about a week of inactivity, so un-pause befor
 ## Credits
 
 Designed and built by Ida Metiam for the Vanderbilt MSDS student council's mock technical interview. The council's interview question bank informed the topics covered.
+
+## License
+
+[MIT](LICENSE) © 2026 Ida Metiam
